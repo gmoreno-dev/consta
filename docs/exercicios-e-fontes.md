@@ -2,7 +2,7 @@
 
 Pesquisa de 29/12/2026. Serve pra IA escolher exercícios com base em estudo, e não no que todo mundo repete na academia. Quase todos os artigos vieram do PubMed. Só entrou como prova estudo que treinou gente por semanas e **mediu o músculo**, com ultrassom ou ressonância. Estudo que só mede ativação elétrica (EMG) não conta: num teste com elevação pélvica e agachamento, a ativação do primeiro dia não previu direito quem cresceu mais ([Plotkin 2023](https://doi.org/10.3389/fphys.2023.1279170), não li inteiro).
 
-"(não li inteiro)" quer dizer que a afirmação vem do resumo ou de um trecho. "Rascunho" quer dizer que é proposta nossa, sem estudo por trás.
+"(não li inteiro)" quer dizer que a afirmação vem do resumo ou de um trecho. Sem essa marca, abri o texto completo e li pelo menos os resultados e os limites que os autores declaram. "Rascunho" quer dizer que é proposta nossa, sem estudo por trás.
 
 ## O resumo
 
@@ -44,7 +44,7 @@ Pesquisa de 29/12/2026. Serve pra IA escolher exercícios com base em estudo, e 
 
 - **Rosca inclinada** (braço atrás do corpo) contra **rosca Scott** (braço apoiado na frente), com ressonância, em 21 pessoas por 12 semanas: o bíceps cresceu 22,1% na inclinada e 18,9% na Scott. O braquial, que fica embaixo dele, cresceu 17,1% e 21,1%. Somando tudo, empate ([Kobayashi 2026](https://doi.org/10.1080/02640414.2026.2741751), não li inteiro).
 - Em 63 mulheres, a inclinada cresceu mais perto do ombro e a Scott mais perto do cotovelo. A diferença foi de 1 milímetro ou menos ([Kassiano 2025](https://doi.org/10.1055/a-2517-0509), não li inteiro).
-- Num estudo com 38 mulheres, não deu diferença entre as duas, e os autores avisam que o grupo era pequeno pra achar uma ([Zabaleta-Korta 2023](https://doi.org/10.5114/jhk/163561)).
+- Num estudo com 38 mulheres (32 medidas no fim), não deu diferença entre as duas. Só a Scott cresceu com clareza, e perto do cotovelo. Os autores avisam que o grupo era pequeno pra achar diferença ([Zabaleta-Korta 2023](https://doi.org/10.5114/jhk/163561)).
 - Na polia, braço na frente ou atrás do corpo deu igual, em dois estudos ([Attarieh 2025](https://doi.org/10.1002/ejsc.12279); [Larsen 2026](https://doi.org/10.3389/fphys.2026.1750722)).
 - Scott na polia ou na barra: empate, em 35 pessoas ([Nunes 2020](https://doi.org/10.3390/ijerph17165859)).
 - Um braço por vez ou os dois: empate ([Kassiano 2026](https://doi.org/10.1007/s00421-025-06033-4), não li inteiro, e tem uma correção publicada que não abri).
