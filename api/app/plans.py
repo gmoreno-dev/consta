@@ -6,7 +6,9 @@ from pydantic import AfterValidator, BaseModel, Field
 
 from app import ai
 from app.db import Db
-from app.engine.plan import build_plan, reps
+from app.engine.meals import MEALS
+from app.engine.plan import RULES, build_plan, reps
+from app.engine.sources import SOURCES
 from app.engine.split import MUSCLES
 from app.engine.swap import swap
 
@@ -95,10 +97,10 @@ def check_ids(draft: Draft, exercises: list[dict]) -> None:
         raise HTTPException(422, "Tem um exercício que a Consta não conhece.")
 
 
-@router.get("/exercises")
-def list_exercises(db: Db):
-    """Every exercise, with its study and how to do it."""
-    return get_exercises(db)
+@router.get("/catalog")
+def catalog(db: Db):
+    """What is the same for everyone: the exercises, the studies and the meals. The phone keeps it to work without internet."""
+    return {"exercises": get_exercises(db), "sources": SOURCES, "meals": MEALS, "rules": RULES}
 
 
 @router.post("/plans/preview")
@@ -106,7 +108,7 @@ def preview(questions: Questions, db: Db):
     """The plan for these answers. Nothing is saved, so it needs no account."""
     exercises = get_exercises(db)
     answers = questions.answers.model_dump()
-    return with_reps(build_plan(answers, exercises, questions.refused), exercises, answers["goal"])
+    return {"rules": RULES, "days": with_reps(build_plan(answers, exercises, questions.refused), exercises, answers["goal"])}
 
 
 @router.post("/plans/swap")

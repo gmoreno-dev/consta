@@ -1,3 +1,8 @@
+def stuck(times: list[dict]) -> bool:
+    """Three workouts with the same load and no extra rep. The three is a draft. The newest one comes first."""
+    return len(times) == 3 and len({t["kg"] for t in times}) == 1 and sum(times[0]["reps"]) <= sum(times[2]["reps"])
+
+
 def next_load(weight: float, reps: list[int], sets: int, max_reps: int, step: float) -> float:
     """Load for the next workout, from what was done in the last one."""
     if len(reps) < sets or not weight:

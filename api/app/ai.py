@@ -20,6 +20,11 @@ SCHEMA = {"type": "object", "properties": {"id": {"type": "integer"}}, "required
 _turn = BoundedSemaphore(2)
 
 
+MEAL_RULES = """Você escolhe outra refeição no lugar de uma que a pessoa não quer.
+Escolha um id da lista "opcoes". Prefira a que muda o alimento principal, mas é comum no Brasil, fácil de achar e combina com a \
+hora do dia. Entre as parecidas, prefira a mais barata."""
+
+
 def question(old: dict, options: list[dict], goal: str) -> str:
     """Everything that leaves the app. Nothing here says who the person is."""
     gear = {"barbell": "barra", "dumbbell": "halter", "cable": "polia", "machine": "máquina"}
@@ -48,7 +53,14 @@ def question(old: dict, options: list[dict], goal: str) -> str:
     )
 
 
-def ask(text: str, allowed_ids: list[int]) -> int | None:
+def meal_question(old: dict, options: list[dict], slot: str) -> str:
+    """Only the names of the meals. What the person avoids already left the list."""
+    when = {"breakfast": "café da manhã", "lunch": "almoço", "snack": "lanche", "dinner": "jantar"}
+    choices = [{"id": m["id"], "nome": m["name"]} for m in options]
+    return json.dumps({"sai": old["name"], "hora": when[slot], "opcoes": choices}, ensure_ascii=False)
+
+
+def ask(text: str, allowed_ids: list[int], rules: str = RULES) -> int | None:
     key = os.getenv("GROQ_API_KEY")
     if not key or not _turn.acquire(blocking=False):
         return None
@@ -58,7 +70,7 @@ def ask(text: str, allowed_ids: list[int]) -> int | None:
             headers={"Authorization": f"Bearer {key}"},
             json={
                 "model": MODEL,
-                "messages": [{"role": "system", "content": RULES}, {"role": "user", "content": text}],
+                "messages": [{"role": "system", "content": rules}, {"role": "user", "content": text}],
                 "response_format": {
                     "type": "json_schema",
                     "json_schema": {"name": "troca", "strict": True, "schema": SCHEMA},

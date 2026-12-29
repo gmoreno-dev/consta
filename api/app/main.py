@@ -5,8 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app import account, google, me, plans, push, workouts
-from app.engine.sources import SOURCES
+from app import account, google, me, meals, plans, push, workouts
 
 load_dotenv()
 
@@ -19,7 +18,7 @@ async def lifespan(_: FastAPI):
 
 # Nothing sent here is bigger than 64 KB, and a huge body fills the memory.
 app = FastAPI(title="Consta", max_body_size=64 * 1024, lifespan=lifespan)
-for part in (account, google, me, plans, push, workouts):
+for part in (account, google, me, meals, plans, push, workouts):
     app.include_router(part.router)
 
 
@@ -42,7 +41,3 @@ def health():
     # Never touch the database here: UptimeRobot calls this all day and would burn Neon's free hours.
     return {"ok": True}
 
-
-@app.get("/sources")
-def sources():
-    return SOURCES

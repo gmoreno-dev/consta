@@ -20,10 +20,12 @@ from pydantic import AfterValidator, BaseModel, Field
 
 from app.account import User
 from app.db import Db, transaction
+from app.engine.meals import MEALS
 from app.me import is_due, next_in_line, plan_days
 
 router = APIRouter()
-HOURS = {"water": 10, "protein": 13, "sleep": 22}
+WATER_HOUR = 10
+_MEALS = {"breakfast": "Café da manhã", "lunch": "Almoço", "snack": "Lanche", "dinner": "Jantar"}
 _KINDS = {
     "full": "corpo todo", "upper": "parte de cima", "lower": "pernas", "legs": "pernas", "legs_shoulders": "pernas e ombros",
     "chest_triceps": "peito e tríceps", "back_biceps": "costas e bíceps", "push": "peito, ombros e tríceps", "pull": "costas e bíceps",
@@ -95,19 +97,22 @@ def _message(db: Db, person: dict, hours: tuple[int, ...]) -> dict | None:
         if days:
             n = next_in_line(db, person["id"], person["today"], days)
             return {"title": "Hora do treino", "body": f"Hoje é o treino {'ABCDEF'[n]}: {_KINDS[days[n]['kind']]}."}
-    for habit, title, body in (
-        ("water", "Água", "Já tomou a primeira garrafa? Marca lá."),
-        ("protein", "Proteína", "Almoçou? Anota a proteína em um toque."),
-        ("sleep", "Sono", "Hora de ir desligando. 7 horas ou mais já conta."),
-    ):
-        if habit in person["remind"] and habit not in person["hidden"] and HOURS[habit] in hours:
-            return {"title": title, "body": body}
+    wants = set(person["remind"]) - set(person["hidden"])
+    for slot, title in _MEALS.items():
+        if "protein" in wants and person["hours"][slot] in hours:
+            pick = (person["meals"] or {}).get(slot)
+            name = next((m["name"] for m in MEALS if pick and m["id"] == pick["meal"]), "Hora de comer")
+            return {"title": title, "body": f"{name}. Comeu? Marca com um toque."}
+    if "water" in wants and WATER_HOUR in hours:
+        return {"title": "Água", "body": "Já tomou a primeira garrafa? Marca lá."}
+    if "sleep" in wants and person["hours"]["sleep"] in hours:
+        return {"title": "Sono", "body": "Hora de ir desligando. 7 horas ou mais já conta."}
     return None
 
 
 @router.get("/me/reminder")
 def reminder(user: User, db: Db):
-    profile = db.execute("select days, remind_hour, remind, hidden from profiles where user_id = %s", [user["id"]]).fetchone()
+    profile = db.execute("select days, remind_hour, remind, hidden, hours, meals from profiles where user_id = %s", [user["id"]]).fetchone()
     hour = datetime.now(ZoneInfo(user["timezone"])).hour
     # The hour before too: a push can take a while to arrive.
     return (profile and _message(db, user | profile, (hour, (hour - 1) % 24))) or {"title": "Consta", "body": "Bora fechar a barra de hoje?"}
@@ -117,7 +122,7 @@ def send_due(key: ec.EllipticCurvePrivateKey) -> None:
     with transaction() as db:
         people = db.execute(
             """select u.id, u.timezone, (now() at time zone u.timezone)::date as today, p.days, p.remind_hour, p.remind,
-                      p.hidden, s.endpoint, extract(hour from now() at time zone u.timezone)::int as hour
+                      p.hidden, p.hours, p.meals, s.endpoint, extract(hour from now() at time zone u.timezone)::int as hour
                from push_subscriptions s join users u on u.id = s.user_id join profiles p on p.user_id = u.id
                where (s.last_sent is null or s.last_sent < date_trunc('hour', now()))
                  and (p.remind_hour = extract(hour from now() at time zone u.timezone) or p.remind <> '{}')"""

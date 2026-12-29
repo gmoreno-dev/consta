@@ -60,7 +60,7 @@ def test_one_tap_swaps_and_remembers(client, names, reason):
     assert draft["refused"] == {str(old["id"]): reason}
     assert tap(client, draft, old).status_code == 404  # it already left the plan
     again = client.post("/plans/preview", json={"answers": before["answers"], "refused": draft["refused"]}).json()
-    assert old["id"] not in in_plan({"days": again})  # nor does it come back in the next one
+    assert old["id"] not in in_plan(again)  # nor does it come back in the next one
 
 
 def test_gym_without_cables_is_one_tap(client, names):
@@ -71,7 +71,7 @@ def test_gym_without_cables_is_one_tap(client, names):
     answer = tap(client, before, names["Puxada na frente"], all_equipment=True)
     assert {c["old"] for c in answer.json()["changes"]} == leaving
     draft = after(before, answer)
-    again = {"days": client.post("/plans/preview", json={"answers": draft["answers"]}).json()}
+    again = client.post("/plans/preview", json={"answers": draft["answers"]}).json()
     for plan in (draft, again):
         assert not cables & set(in_plan(plan))
         assert [week(plan, names, m) for m in ("back", "triceps")] == [week(before, names, m) for m in ("back", "triceps")]

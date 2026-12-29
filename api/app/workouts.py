@@ -2,11 +2,13 @@ from datetime import date, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException
+from psycopg.types.json import Jsonb
 from pydantic import AfterValidator, BaseModel, Field
 
 from app.account import User
 from app.db import Db
 from app.me import get_profile, plan_days
+from app.meals import Slot
 
 router = APIRouter()
 
@@ -35,6 +37,8 @@ class Log(BaseModel):
     protein_g: Annotated[int, Field(ge=0, le=1000)]
     water_ml: Annotated[int, Field(ge=0, le=20000)]
     slept_enough: bool | None
+    eaten: dict[Slot, Annotated[int, Field(ge=0, le=500)]] = {}  # the meals already done, and the protein each one added
+    cardio_min: Annotated[int, Field(ge=0, le=1440)] = 0
 
 
 def _check_date(day: date, user: dict) -> None:
@@ -78,22 +82,45 @@ def save_day(day: date, log: Log, user: User, db: Db):
     """Totals, not increments: sending the same thing twice changes nothing."""
     _check_date(day, user)
     db.execute(
-        """insert into daily_logs (user_id, local_date, protein_g, water_ml, slept_enough)
-           values (%(user)s, %(day)s, %(protein_g)s, %(water_ml)s, %(slept_enough)s)
-           on conflict (user_id, local_date) do update set protein_g = excluded.protein_g,
-             water_ml = excluded.water_ml, slept_enough = excluded.slept_enough""",
-        log.model_dump() | {"user": user["id"], "day": day},
+        """insert into daily_logs (user_id, local_date, protein_g, water_ml, slept_enough, eaten, cardio_min)
+           values (%(user)s, %(day)s, %(protein_g)s, %(water_ml)s, %(slept_enough)s, %(eaten)s, %(cardio_min)s)
+           on conflict (user_id, local_date) do update set protein_g = excluded.protein_g, water_ml = excluded.water_ml,
+             slept_enough = excluded.slept_enough, eaten = excluded.eaten, cardio_min = excluded.cardio_min""",
+        log.model_dump() | {"user": user["id"], "day": day, "eaten": Jsonb(log.eaten)},
     )
+
+
+WEEKS = 4  # how far back the person can look at a week, and fix a day
 
 
 @router.get("/progress")
 def progress(user: User, db: Db):
-    """The heaviest load of each exercise in each workout of the last year, oldest first."""
-    return db.execute(
-        """select distinct on (w.local_date, s.exercise_id) s.exercise_id, w.local_date as date, s.weight_kg as kg,
-                  array_agg(s.reps order by s.set_number) as reps
-           from workouts w join workout_sets s on s.workout_id = w.id
-           where w.user_id = %s and w.local_date > %s
-           group by w.local_date, s.exercise_id, s.weight_kg order by w.local_date, s.exercise_id, s.weight_kg desc""",
-        [user["id"], user["today"] - timedelta(days=365)],
-    ).fetchall()
+    """How it is going, oldest first: the loads and the weight of the last year, and each day of the last weeks."""
+    ask = {"id": user["id"], "year": user["today"] - timedelta(days=365), "weeks": user["today"] - timedelta(days=7 * WEEKS)}
+    return {
+        # The heaviest load of each exercise in each workout.
+        "loads": db.execute(
+            """select distinct on (w.local_date, s.exercise_id) s.exercise_id, w.local_date as date, s.weight_kg as kg,
+                      array_agg(s.reps order by s.set_number) as reps
+               from workouts w join workout_sets s on s.workout_id = w.id
+               where w.user_id = %(id)s and w.local_date > %(year)s
+               group by w.local_date, s.exercise_id, s.weight_kg order by w.local_date, s.exercise_id, s.weight_kg desc""",
+            ask,
+        ).fetchall(),
+        "weights": db.execute(
+            "select local_date as date, weight_kg as kg from weights where user_id = %(id)s and local_date > %(year)s order by 1", ask
+        ).fetchall(),
+        "days": db.execute(
+            """select local_date as date, protein_g, water_ml, slept_enough, eaten, cardio_min
+               from daily_logs where user_id = %(id)s and local_date > %(weeks)s order by 1""",
+            ask,
+        ).fetchall(),
+        "workouts": db.execute(
+            """select w.local_date as date, d.kind, json_object_agg(m.muscle, m.sets) as sets
+               from workouts w left join plan_days d on d.id = w.plan_day_id
+                 join lateral (select e.muscle, count(*) as sets from workout_sets s join exercises e on e.id = s.exercise_id
+                               where s.workout_id = w.id group by e.muscle) m on true
+               where w.user_id = %(id)s and w.local_date > %(weeks)s group by w.id, d.kind order by 1""",
+            ask,
+        ).fetchall(),
+    }

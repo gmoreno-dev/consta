@@ -222,7 +222,8 @@ def export(user: User, db: Db):
                from workouts w join workout_sets s on s.workout_id = w.id join exercises e on e.id = s.exercise_id
                where w.user_id = %s order by w.local_date, e.name, s.set_number"""
         ),
-        "days": rows("select local_date, protein_g, water_ml, slept_enough from daily_logs where user_id = %s order by 1"),
+        "weights": rows("select local_date, weight_kg from weights where user_id = %s order by 1"),
+        "days": rows("select local_date, protein_g, water_ml, slept_enough, eaten, cardio_min from daily_logs where user_id = %s order by 1"),
         "exported_on": date.today(),
     }
 

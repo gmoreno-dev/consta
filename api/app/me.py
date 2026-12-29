@@ -1,20 +1,27 @@
 """Everything the app keeps in the phone, in one trip, and the ways to change it."""
 
 from datetime import date, timedelta
+from itertools import groupby
 from typing import Annotated, Literal
 from zoneinfo import available_timezones
 
 from fastapi import APIRouter, HTTPException
+from psycopg.types.json import Jsonb
 from pydantic import AfterValidator, BaseModel, Field
 
 from app.account import User
 from app.db import Db
-from app.engine.load import next_load
+from app.engine.load import next_load, stuck
+from app.engine.meals import MEALS
+from app.engine.plan import RULES
 from app.engine.week import due
+from app.meals import Food, Slot
 from app.plans import Draft, check_ids, get_exercises, with_reps
 
 router = APIRouter()
+_MEAL_IDS = {m["id"] for m in MEALS}
 Habit = Literal["protein", "water", "sleep"]
+Hour = Annotated[int, Field(ge=0, le=23)]
 
 
 def _known_timezone(name: str) -> str:
@@ -26,12 +33,38 @@ def _known_timezone(name: str) -> str:
 class SavedDraft(Draft):
     cleared: bool = False  # the person says a doctor cleared them to train
     timezone: Annotated[str, AfterValidator(_known_timezone)] = "America/Sao_Paulo"
+    rules: Annotated[int, Field(ge=1, le=RULES)] = 1  # the version that made this plan
+
+
+class Hours(BaseModel):
+    breakfast: Hour = 7
+    lunch: Hour = 12
+    snack: Hour = 16
+    dinner: Hour = 20
+    sleep: Hour = 22
+
+
+def _known_meal(meal: int) -> int:
+    if meal not in _MEAL_IDS:
+        raise ValueError("refeição desconhecida")
+    return meal
+
+
+class MealPick(BaseModel):
+    meal: Annotated[int, AfterValidator(_known_meal)]
+    portions: Annotated[int, Field(ge=1, le=9)]
 
 
 class Settings(BaseModel):
     hidden: set[Habit] = set()
-    remind_hour: Annotated[int, Field(ge=0, le=23)] | None = None
+    remind_hour: Hour | None = None  # when they train
     remind: set[Habit] = set()
+    hours: Hours = Hours()
+    rest_seconds: Annotated[int, Field(ge=30, le=300)] = 120
+    sound: bool = True
+    cardio: bool | None = None  # empty: only for who chose health
+    avoid: set[Food] = set()
+    meals: Annotated[dict[Slot, MealPick], Field(min_length=4)] | None = None  # empty: what the app suggests
 
 
 def get_profile(db: Db, user: dict) -> dict:
@@ -73,22 +106,27 @@ def is_due(db: Db, user_id: int, today: date, days: int) -> bool:
 
 
 def _last_times(db: Db, user: dict, days: list[dict], exercises: list[dict]) -> dict[int, dict]:
-    """For each exercise ever done: the heaviest load of the last time before today, and the load for the next one."""
+    """For each exercise ever done: the heaviest load of the last time before today, the next one, and if it stopped growing."""
     sets = {e["exercise_id"]: e["sets"] for day in days for e in day["exercises"]}
     top = {e["exercise_id"]: e["max_reps"] for day in days for e in day["exercises"]}
     by_id = {e["id"]: e for e in exercises}
     rows = db.execute(
-        """select distinct on (s.exercise_id) s.exercise_id, s.weight_kg as kg, array_agg(s.reps order by s.set_number) as reps
-           from workouts w join workout_sets s on s.workout_id = w.id
-           where w.user_id = %s and w.local_date < %s
-           group by s.exercise_id, w.local_date, s.weight_kg order by s.exercise_id, w.local_date desc, s.weight_kg desc""",
+        """with heaviest as (
+             select distinct on (s.exercise_id, w.local_date) s.exercise_id, w.local_date, s.weight_kg as kg,
+                    array_agg(s.reps order by s.set_number) as reps
+             from workouts w join workout_sets s on s.workout_id = w.id
+             where w.user_id = %s and w.local_date < %s
+             group by s.exercise_id, w.local_date, s.weight_kg order by s.exercise_id, w.local_date, s.weight_kg desc),
+           numbered as (select *, row_number() over (partition by exercise_id order by local_date desc) as n from heaviest)
+           select exercise_id, kg, reps from numbered where n <= 3 order by exercise_id, n""",
         [user["id"], user["today"]],
     )
     last = {}
-    for row in rows:
-        n, e = row["exercise_id"], by_id[row["exercise_id"]]
-        load = next_load(row["kg"], row["reps"], sets.get(n, len(row["reps"])), top.get(n, e["max_reps"]), e["step_kg"])
-        last[n] = {"kg": row["kg"], "reps": row["reps"], "next_kg": load}
+    for n, group in groupby(rows, key=lambda row: row["exercise_id"]):
+        times, e = list(group), by_id[n]
+        kg, reps = times[0]["kg"], times[0]["reps"]
+        load = next_load(kg, reps, sets.get(n, len(reps)), top.get(n, e["max_reps"]), e["step_kg"])
+        last[n] = {"kg": kg, "reps": reps, "next_kg": load, "stuck": load == kg and stuck(times)}
     return last
 
 
@@ -106,10 +144,10 @@ def me(user: User, db: Db):
     days = with_reps(rows := plan_days(db, user["id"]), exercises, profile["goal"])
     kept = ("goal", "level", "days", "place", "focus", "missing_equipment", "sex", "age", "weight_kg", "pain_areas")
     logs = db.execute(
-        "select * from daily_logs where user_id = %s and local_date >= %s", [user["id"], user["today"] - timedelta(days=1)]
+        "select * from daily_logs where user_id = %s and local_date > %s", [user["id"], user["today"] - timedelta(days=7)]
     ).fetchall()
     log = {row["local_date"]: row for row in logs}
-    today = log.get(user["today"], {"protein_g": 0, "water_ml": 0, "slept_enough": None})
+    today = log.pop(user["today"], {"protein_g": 0, "water_ml": 0, "slept_enough": None, "eaten": {}, "cardio_min": 0})
     refused = db.execute("select exercise_id, reason from refused_exercises where user_id = %s", [user["id"]])
     return account | {
         "answers": {k: profile[k] for k in kept} | {"health_alert": profile["needs_clearance"]},
@@ -121,11 +159,17 @@ def me(user: User, db: Db):
         "today": {
             "date": user["today"],
             "due": is_due(db, user["id"], user["today"], profile["days"]),
-            **{k: today[k] for k in ("protein_g", "water_ml", "slept_enough")},
+            **{k: today[k] for k in ("protein_g", "water_ml", "slept_enough", "eaten", "cardio_min")},
             "protein_yesterday_g": log.get(user["today"] - timedelta(days=1), {}).get("protein_g", 0),
+            "cardio_before": sum(row["cardio_min"] for row in log.values()),  # in the other 6 days of the week
         },
         "workout": _workout(db, user),
-        "settings": {k: profile[k] for k in ("hidden", "remind_hour", "remind")},
+        "settings": {k: profile[k] for k in Settings.model_fields},
+        **db.execute(
+            """select (select rules from plans where user_id = %(id)s and active) as rules,
+                      (select count(*) from workouts where user_id = %(id)s and finished_at is not null) as workouts""",
+            user,
+        ).fetchone(),
     }
 
 
@@ -166,10 +210,13 @@ def save_plan(draft: SavedDraft, user: User, db: Db):
     if [day["kind"] for day in old] == [day["kind"] for day in new]:
         # Same workouts, other exercises: the plan stays, and so does its place in the line.
         ids = [day["id"] for day in old]
+        db.execute("update plans set rules = %s where user_id = %s and active", [draft.rules, user["id"]])
         db.execute("delete from plan_exercises where plan_day_id = any(%s)", [ids])
     else:
         db.execute("update plans set active = false where user_id = %s and active", [user["id"]])
-        plan = db.execute("insert into plans (user_id, made_by) values (%s, 'rules') returning id", [user["id"]]).fetchone()
+        plan = db.execute(
+            "insert into plans (user_id, made_by, rules) values (%s, 'rules', %s) returning id", [user["id"], draft.rules]
+        ).fetchone()
         ids = [
             db.execute(
                 "insert into plan_days (plan_id, position, kind) values (%s, %s, %s) returning id", [plan["id"], n, day["kind"]]
@@ -212,12 +259,24 @@ def _save_answers(db: Db, user: dict, draft: SavedDraft) -> None:
             "cleared": draft.cleared,
         },
     )
+    db.execute(
+        """insert into weights select %(id)s, %(today)s, %(kg)s::numeric(4, 1)
+           where %(kg)s::numeric(4, 1) is distinct from
+                 (select weight_kg from weights where user_id = %(id)s order by local_date desc limit 1)
+           on conflict (user_id, local_date) do update set weight_kg = excluded.weight_kg""",
+        {"id": user["id"], "today": today, "kg": answers.weight_kg},
+    )
 
 
 @router.put("/me/settings", status_code=204)
 def save_settings(settings: Settings, user: User, db: Db):
     get_profile(db, user)
+    new = settings.model_dump()
     db.execute(
-        "update profiles set hidden = %s, remind_hour = %s, remind = %s where user_id = %s",
-        [sorted(settings.hidden), settings.remind_hour, sorted(settings.remind), user["id"]],
+        """update profiles set hidden = %(hidden)s, remind_hour = %(remind_hour)s, remind = %(remind)s, hours = %(hours)s,
+             rest_seconds = %(rest_seconds)s, sound = %(sound)s, cardio = %(cardio)s, avoid = %(avoid)s, meals = %(meals)s
+           where user_id = %(id)s""",
+        new
+        | {k: sorted(new[k]) for k in ("hidden", "remind", "avoid")}
+        | {"id": user["id"], "hours": Jsonb(new["hours"]), "meals": new["meals"] and Jsonb(new["meals"])},
     )

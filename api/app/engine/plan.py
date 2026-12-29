@@ -4,6 +4,7 @@ from itertools import groupby
 from app.engine.split import MUSCLES, split_week
 
 LARGE = {"chest", "back", "shoulders", "quads", "hamstrings"}
+RULES = 2  # goes up when a plan made now is better than an old one: whoever has an old one is told
 GRADES = ("won", "tied", "grew", "none")  # best first
 MAX_SETS_A_DAY = 26  # draft: about 70 minutes with 2 minutes of rest
 # Sets of one muscle in one day, up to 4 in each exercise. Near 11 the next set adds no growth that a study

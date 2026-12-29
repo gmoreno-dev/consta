@@ -72,12 +72,25 @@ def test_who_already_trained_is_left_alone(person, deliver, hour):
 
 def test_habits(person, deliver, hour, monkeypatch):
     person.put("/me/push", json={"endpoint": PHONE})
-    monkeypatch.setitem(push.HOURS, "water", hour)
+    monkeypatch.setattr(push, "WATER_HOUR", hour)
     remind(person, None, "water", hidden=["water"])
     assert deliver() == []
     remind(person, None, "water")
     assert len(deliver()) == 1
     assert person.get("/me/reminder").json()["title"] == "Água"
+
+
+def test_meals(person, deliver, hour):
+    person.put("/me/push", json={"endpoint": PHONE})
+    settings = person.get("/me").json()["settings"]
+    hours = {name: (hour + 5) % 24 for name in settings["hours"]} | {"lunch": hour}
+    settings |= {"remind": ["protein"], "hours": hours}
+    person.put("/me/settings", json=settings)
+    assert len(deliver()) == 1
+    assert person.get("/me/reminder").json() == {"title": "Almoço", "body": "Hora de comer. Comeu? Marca com um toque."}
+    settings["meals"] = {slot: {"meal": 7, "portions": 2} for slot in ("breakfast", "lunch", "snack", "dinner")}
+    person.put("/me/settings", json=settings)
+    assert person.get("/me/reminder").json()["body"] == "Arroz, feijão e frango. Comeu? Marca com um toque."
 
 
 @pytest.mark.parametrize("status,left", [(410, 0), (404, 0), (500, 1)])

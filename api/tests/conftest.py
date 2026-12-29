@@ -57,7 +57,7 @@ def new_draft(client, **changes):
     questions = {"answers": ANSWERS | changes, "refused": {}}
     answer = client.post("/plans/preview", json=questions)
     assert answer.status_code == 200, answer.text
-    return questions | {"days": answer.json()}
+    return questions | answer.json()
 
 
 def save(client, draft):
