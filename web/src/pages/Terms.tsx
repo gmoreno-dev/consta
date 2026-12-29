@@ -36,11 +36,11 @@ export default function Terms() {
           </li>
           <li>
             Da ficha: objetivo, músculos de foco, experiência, local, exercícios que sua academia não tem ou que você não quer,
-            treinos por semana, sexo, se você quiser dizer, idade, peso e onde dói.
+            treinos por semana, sexo, se você quiser dizer, idade, onde dói e seu peso, com a data de cada vez que você muda ele.
           </li>
           <li>Da triagem: só se você precisa ou não da liberação de um médico. O que você respondeu em cada pergunta não fica guardado.</li>
-          <li>Do dia a dia: treinos, cargas, proteína, água e sono que você anotar.</li>
-          <li>Dos lembretes, se você ligar: a hora e o endereço que o navegador cria pra entregar o aviso no seu aparelho.</li>
+          <li>Do dia a dia: treinos, cargas, refeições, proteína, água, sono e cardio que você anotar, e o que você marcar que não come.</li>
+          <li>Dos lembretes, se você ligar: as horas do seu dia e o endereço que o navegador cria pra entregar o aviso no seu aparelho.</li>
         </ul>
         <p>
           Antes de criar a conta, suas respostas e sua ficha ficam só no seu aparelho. Elas passam pelo servidor pra ficha ser
@@ -49,14 +49,15 @@ export default function Terms() {
 
         <h2>Pra que eles servem</h2>
         <p>
-          Só pra montar sua ficha, sugerir cargas e mostrar seu progresso. Dado de saúde só é usado porque você autorizou. A Consta não vende dados, não mostra anúncio e não usa rastreador.
+          Só pra montar sua ficha, sugerir cargas e refeições e mostrar seu progresso. Dado de saúde só é usado porque você autorizou. A Consta não vende dados, não mostra anúncio e não usa rastreador.
         </p>
 
         <h2>O que vai pra inteligência artificial</h2>
         <p>
           Quando você troca um exercício, a Consta manda pra Groq, uma empresa de IA dos Estados Unidos, o nome do
-          exercício que sai, seu objetivo e a lista dos exercícios que podem entrar no lugar. Seu nome, e-mail, idade, peso e
-          onde dói não vão junto. A Groq diz que não guarda essas perguntas, a não ser por até 30 dias pra investigar falha ou
+          exercício que sai, seu objetivo e a lista dos exercícios que podem entrar no lugar. Quando você pede outra refeição, vão o
+          nome dela, a hora do dia e a lista das que podem entrar. Seu nome, e-mail, idade, peso, onde dói e o que você não come
+          não vão junto. A Groq diz que não guarda essas perguntas, a não ser por até 30 dias pra investigar falha ou
           abuso.
         </p>
 

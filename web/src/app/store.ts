@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { api, ApiError, mayBeLoggedIn, rememberLogin } from '../api'
-import { localDate, type Answers, type Draft, type Exercise, type Habit, type PlanExercise } from './data'
+import { addDays, localDate, setsByMuscle, type Answers, type Catalog, type Draft, type Exercise, type Food, type Habit, type Kind, type Menu, type Muscle, type PlanExercise, type Slot } from './data'
 
 export type SetDone = { kg: number; reps: number; left?: number }
 export type Workout = {
@@ -13,9 +13,38 @@ export type Workout = {
   found: number[] // first time doing it, and the load is already right
   finished: boolean
   restUntil: number
+  past?: boolean // forgotten, and written down some days later
+  before?: Workout // the one of today, which comes back when the past one is over
 }
-type Log = { date: string; due: boolean; protein_g: number; water_ml: number; slept_enough: boolean | null; protein_yesterday_g: number }
-export type Settings = { hidden: Habit[]; remind_hour: number | null; remind: Habit[] }
+/** What the person did in a day, besides the workout. */
+export type DayLog = {
+  date: string
+  protein_g: number
+  water_ml: number
+  slept_enough: boolean | null
+  eaten: Partial<Record<Slot, number>> // the meals already marked, and the protein each one added
+  cardio_min: number
+}
+type Log = DayLog & { due: boolean; protein_yesterday_g: number; cardio_before: number }
+export type Settings = {
+  hidden: Habit[]
+  remind_hour: number | null
+  remind: Habit[]
+  hours: Record<Slot | 'sleep', number>
+  rest_seconds: number
+  sound: boolean
+  cardio: boolean | null // null: only for who chose health
+  avoid: Food[]
+  meals: Menu | null // null: what the app suggests
+}
+export type Point = { exercise_id: number; date: string; kg: number; reps: number[] }
+export type History = {
+  asOf?: string // the day it came. An older one may miss something, and must not write over it
+  loads: Point[]
+  weights: { date: string; kg: number }[]
+  days: DayLog[]
+  workouts: { date: string; kind: Kind | null; sets: Partial<Record<Muscle, number>> }[]
+}
 type Account = { email: string; has_password: boolean }
 
 /**
@@ -26,13 +55,16 @@ export type Store = {
   partial: Partial<Answers>
   draft?: Draft
   account?: Account
-  exercises?: Exercise[]
+  catalog?: Catalog
   next: number
-  last: Record<number, { kg: number; reps: number[]; next_kg: number }>
+  last: Record<number, { kg: number; reps: number[]; next_kg: number; stuck?: boolean }>
+  workouts: number // how many so far
+  history?: History
   log?: Log
   workout?: Workout
   settings: Settings
   askedReminder: boolean
+  dismissed: string[] // the news they do not want to see again
   outbox: Record<string, object> // address: what to PUT there. Only the newest matters
 }
 
@@ -46,6 +78,8 @@ type Me = Account & {
   today: Log
   workout: { date: string; day: number; finished: boolean; sets: { exercise_id: number; weight_kg: number; reps: number; reps_left: number | null }[] } | null
   settings: Settings
+  rules: number
+  workouts: number
 }
 
 const KEY = 'consta.app'
@@ -53,14 +87,27 @@ const EMPTY: Store = {
   partial: {},
   next: 0,
   last: {},
-  settings: { hidden: [], remind_hour: null, remind: [] },
+  workouts: 0,
+  settings: {
+    hidden: [],
+    remind_hour: null,
+    remind: [],
+    hours: { breakfast: 7, lunch: 12, snack: 16, dinner: 20, sleep: 22 },
+    rest_seconds: 120,
+    sound: true,
+    cardio: null,
+    avoid: [],
+    meals: null,
+  },
   askedReminder: false,
+  dismissed: [],
   outbox: {},
 }
 
 function read(): Store {
   try {
-    return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    const kept = JSON.parse(localStorage.getItem(KEY) ?? '{}')
+    return { ...EMPTY, ...kept, settings: { ...EMPTY.settings, ...kept.settings } } // an older version may have kept less
   } catch {
     return EMPTY // storage blocked or broken: it works until the page closes
   }
@@ -133,7 +180,7 @@ export async function refresh() {
     const before = sent
     me = await api<Me>('GET', '/me')
     if (store.account && store.account.email !== me.email) {
-      replace({ ...EMPTY, exercises: store.exercises }) // what another person left here must not end up in this account
+      replace({ ...EMPTY, catalog: store.catalog }) // what another person left here must not end up in this account
     }
     update({ account: { email: me.email, has_password: me.has_password } })
     // The plan made before the account. An account that already has one keeps its own.
@@ -143,9 +190,10 @@ export async function refresh() {
   }
   if (!me.answers) return
   update({
-    draft: { answers: me.answers, refused: me.refused, cleared: me.cleared, days: me.days },
+    draft: { answers: me.answers, refused: me.refused, cleared: me.cleared, days: me.days, rules: me.rules },
     next: me.next,
     last: me.last,
+    workouts: me.workouts,
     settings: me.settings,
     log: me.today,
     workout: mergeWorkout(me),
@@ -155,6 +203,7 @@ export async function refresh() {
 
 /** Today's workout, if it was started here or in another device. */
 function mergeWorkout({ workout, days }: Me): Workout | undefined {
+  if (store.workout?.past && !store.workout.finished) return store.workout
   const here = store.workout?.date === localDate() ? store.workout : undefined
   if (!workout || workout.date !== localDate()) return here
   const count = Object.values(here?.done ?? {}).flat().length
@@ -171,22 +220,43 @@ function mergeWorkout({ workout, days }: Me): Workout | undefined {
 /** Today's numbers. After midnight they start from zero, even without internet. */
 export function todayLog({ log }: Store): Log {
   const date = localDate()
-  if (log?.date === date) return log
-  const yesterday = localDate(new Date(Date.now() - 86_400_000))
+  if (log?.date === date) return { ...NOTHING, ...log }
+  const yesterday = log?.date === addDays(date, -1)
   return {
+    ...NOTHING,
     date,
     due: true,
-    protein_g: 0,
-    water_ml: 0,
-    slept_enough: null,
-    protein_yesterday_g: log?.date === yesterday ? log.protein_g : 0,
+    protein_yesterday_g: yesterday ? log.protein_g : 0,
+    cardio_before: yesterday ? log.cardio_before + log.cardio_min : 0,
   }
 }
+export const NOTHING = { protein_g: 0, water_ml: 0, slept_enough: null, eaten: {}, cardio_min: 0, cardio_before: 0 }
 
 export function saveLog(change: Partial<Log>) {
   const log = { ...todayLog(store), ...change }
-  const { protein_g, water_ml, slept_enough } = log
-  send(`/days/${log.date}`, { protein_g, water_ml, slept_enough }, { log })
+  sendDay(log, { log })
+}
+function sendDay({ date, protein_g, water_ml, slept_enough, eaten, cardio_min }: DayLog, change: Partial<Store>) {
+  send(`/days/${date}`, { protein_g, water_ml, slept_enough, eaten, cardio_min }, change)
+}
+
+/** Fixes a day that already went by. */
+export function savePastDay(day: DayLog) {
+  const history = store.history!
+  const days = [...history.days.filter((d) => d.date !== day.date), day].sort((a, b) => a.date.localeCompare(b.date))
+  sendDay(day, { history: { ...history, days } })
+}
+
+/** A workout the way the progress shows it. */
+export function summary({ date, day, done }: Workout, byId: Map<number, Exercise>): History['workouts'][number] | undefined {
+  const exercises = Object.entries(done).flatMap(([id, { length }]) => (length ? [{ exercise_id: Number(id), sets: length }] : []))
+  return exercises.length ? { date, kind: store.draft!.days[day]?.kind ?? null, sets: setsByMuscle([{ exercises }], byId) } : undefined
+}
+
+/** Throws ApiError. What was already here stays on the screen meanwhile. */
+export async function refreshHistory() {
+  await flush()
+  update({ history: { ...(await api<History>('GET', '/progress')), asOf: localDate() } })
 }
 
 export function saveWorkout(workout: Workout, change: Partial<Store> = {}) {

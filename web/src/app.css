@@ -101,6 +101,66 @@ html {
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .arriving > li {
+    animation: arrive 320ms var(--glide) backwards;
+  }
+  .arriving > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .arriving > :nth-child(3) {
+    animation-delay: 80ms;
+  }
+  .arriving > :nth-child(4) {
+    animation-delay: 120ms;
+  }
+  .arriving > :nth-child(n + 5) {
+    animation-delay: 160ms;
+  }
+}
+
+/* A number that explains itself */
+.why {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline dotted 2px var(--yellow);
+  text-underline-offset: 4px;
+}
+.why .mark {
+  display: inline-block;
+  min-width: 15px;
+  margin-left: 4px;
+  font: 700 13px/17px var(--serif);
+  text-align: center;
+  vertical-align: 5px;
+}
+.studies {
+  display: grid;
+  gap: 12px;
+  margin-block: 4px 12px;
+}
+.studies li {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.studies a {
+  display: block;
+  margin-top: 4px;
+  font-weight: 700;
+}
+.fine {
+  font-size: 14px;
+  line-height: 1.45;
+}
+
 /* Choices */
 .stack {
   display: grid;
@@ -444,6 +504,105 @@ html {
   margin-top: 4px;
 }
 
+.news {
+  margin-top: 14px;
+}
+.news h2,
+.train .paper-box h2 {
+  margin-bottom: 6px;
+  font: 700 22px/1.15 var(--serif);
+  letter-spacing: -0.01em;
+}
+.paper-box .quiet {
+  margin-top: 12px;
+  color: var(--ink);
+}
+
+/* The muscles: a drawing and the numbers next to it */
+.muscles {
+  margin-top: 32px;
+}
+.muscles > p,
+.progress section > p {
+  margin-top: 6px;
+  color: var(--soft);
+  font-size: 16px;
+}
+.muscles > div {
+  margin-top: 16px;
+}
+.body {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto 16px;
+}
+.body .skin {
+  fill: var(--panel);
+}
+.body .line {
+  fill: none;
+  stroke: var(--line);
+}
+.body .muscle {
+  fill: var(--line);
+}
+.body .paint {
+  fill: var(--yellow);
+  transition: fill-opacity 400ms;
+}
+.muscles li > :is(button, div) {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  width: 100%;
+  min-height: 54px;
+  padding: 9px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  text-align: left;
+}
+.muscles li > div {
+  min-height: 48px;
+}
+.muscles li .trained {
+  color: var(--yellow);
+  font-weight: 700;
+}
+.app progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  appearance: none;
+  background: var(--panel);
+}
+.app progress::-webkit-progress-bar {
+  background: var(--panel);
+}
+.app progress::-webkit-progress-value {
+  border-radius: 4px;
+  background: #fff;
+  transition: inline-size 400ms var(--glide);
+}
+.app progress::-moz-progress-bar {
+  background: #fff;
+}
+.muscles progress {
+  grid-column: 1 / -1;
+  height: 6px;
+  margin-top: 6px;
+}
+.muscles progress::-webkit-progress-value {
+  background: var(--sage);
+}
+.muscles progress::-moz-progress-bar {
+  background: var(--sage);
+}
+
 /* Swaps */
 .sheet {
   width: min(100%, 560px);
@@ -466,8 +625,16 @@ html {
 .sheet h2 {
   margin-bottom: 16px;
 }
-.sheet p {
-  margin-bottom: 12px;
+.app .sheet p:not(.warning) {
+  margin: 0 0 12px;
+  color: inherit;
+  font-size: 17px;
+}
+.app .sheet .meal-name {
+  font: 700 22px/1.2 var(--serif);
+}
+.app .sheet .fine {
+  font-size: 14px;
 }
 .sheet .stack button {
   min-height: 62px;
@@ -568,10 +735,120 @@ html {
   font-size: 16px;
 }
 
+.sheet h3 {
+  margin-block: 18px 8px;
+}
+.sheet .outlined {
+  justify-content: center;
+  min-height: 52px;
+  border-color: var(--edge);
+}
+.sheet .pairs {
+  margin-top: 10px;
+}
+.sheet .choice {
+  background: #fff;
+}
+.sheet .choice[aria-pressed='true'] {
+  background: var(--yellow);
+}
+.sheet .letters button {
+  background: #fff;
+}
+.sheet .letters [aria-pressed='true'] {
+  background: var(--yellow);
+}
+.sheet .warning {
+  color: #9c2b10;
+}
+.sheet .load {
+  margin-bottom: 12px;
+  background: #fff;
+}
+.sheet .load b {
+  font: 700 34px/1 var(--serif);
+}
+.sheet .load small {
+  color: var(--ink);
+}
+.sheet .load button {
+  background: var(--forest);
+  color: #fff;
+}
+.sheet .load button:disabled {
+  background: #b9cbc3;
+  color: var(--forest);
+  cursor: default;
+}
 /* Today */
+.day-bar {
+  position: relative;
+  margin: 14px 0 16px;
+}
+.day-bar canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 500ms;
+}
+.day-bar.live canvas {
+  opacity: 1;
+}
+.day-bar canvas {
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 94%, transparent), linear-gradient(transparent, #000 6%, #000 92%, transparent);
+  mask-composite: intersect;
+}
+.day-bar svg {
+  display: block;
+  transition: opacity 300ms;
+}
+/* In 3D nothing tells which plate is missing, so the names go under it. */
+.day-bar ul {
+  display: none;
+  justify-content: center;
+  gap: 6px 14px;
+  position: absolute;
+  inset: auto 0 0;
+  color: var(--dim);
+  font-size: 14px;
+  font-weight: 700;
+}
+.day-bar.live ul {
+  display: flex;
+}
+.day-bar li::before {
+  display: inline-block;
+  width: 9px;
+  height: 16px;
+  margin-right: 6px;
+  border: 1.5px solid var(--edge);
+  border-radius: 3px;
+  vertical-align: -3px;
+  content: '';
+}
+.day-bar .on {
+  color: #fff;
+}
+.day-bar .on::before {
+  border-color: transparent;
+  background: #2ba57a;
+}
+.day-bar .protein-on::before {
+  background: #fff;
+}
+.day-bar .water-on::before {
+  background: var(--yellow);
+}
+.day-bar .sleep-on::before {
+  background: var(--sage);
+}
+.day-bar.live svg {
+  opacity: 0;
+}
 .bar {
   width: 100%;
-  margin: 14px 0 16px;
 }
 .bar .steel {
   fill: var(--steel);
@@ -615,6 +892,109 @@ html {
 .notify .outlined {
   margin-top: 10px;
 }
+/* The day in order */
+.day-line {
+  margin-top: 14px;
+}
+.day-line li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding-left: 58px;
+}
+/* The line that ties the hours together. */
+.day-line li::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 43px;
+  width: 2px;
+  background: var(--line);
+  content: '';
+}
+.day-line li:first-child::before {
+  top: 50%;
+}
+.day-line li:last-child::before {
+  bottom: 50%;
+}
+.day-line li::after {
+  position: absolute;
+  left: 38px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--sage);
+  border-radius: 50%;
+  background: var(--forest);
+  content: '';
+}
+.day-line li:has([aria-pressed='true'], .on)::after {
+  border-color: var(--yellow);
+  background: var(--yellow);
+}
+.hour {
+  position: absolute;
+  left: 0;
+  color: var(--soft);
+  font: 700 17px/1 var(--serif);
+}
+.what {
+  flex: 1;
+  min-width: 0;
+  min-height: 54px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.what b,
+.what small {
+  display: block;
+  line-height: 1.3;
+}
+.what small {
+  color: var(--soft);
+}
+.check {
+  flex-shrink: 0;
+  min-width: 76px;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: 23px;
+  background: none;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  transition:
+    background 150ms,
+    scale 200ms var(--spring);
+}
+.check:active {
+  scale: 0.94;
+}
+.check[aria-pressed='true'] {
+  border-color: var(--yellow);
+  background: var(--yellow);
+  color: var(--forest);
+}
+.check.on {
+  min-height: 0;
+  border: 0;
+  color: var(--yellow);
+}
+.habits h4 {
+  margin-top: 14px;
+  color: var(--soft);
+  font: 700 15px/1.3 var(--sans);
+}
+.habits .switch {
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 400;
+}
 .habits section {
   margin-top: 20px;
   padding-top: 18px;
@@ -656,26 +1036,7 @@ html {
   background-size: 100% 100%;
 }
 .habits progress {
-  display: block;
-  width: 100%;
-  height: 8px;
   margin-top: 10px;
-  overflow: hidden;
-  border: 0;
-  border-radius: 4px;
-  appearance: none;
-  background: var(--panel);
-}
-.habits progress::-webkit-progress-bar {
-  background: var(--panel);
-}
-.habits progress::-webkit-progress-value {
-  border-radius: 4px;
-  background: #fff;
-  transition: inline-size 260ms var(--glide);
-}
-.habits progress::-moz-progress-bar {
-  background: #fff;
 }
 .chips {
   display: flex;
@@ -702,6 +1063,9 @@ html {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+.sheet .sleep {
+  margin-top: 14px;
 }
 .sleep .row {
   flex-wrap: nowrap;
@@ -772,6 +1136,10 @@ html {
   margin: 4px 0 14px;
   color: var(--soft);
   font-size: 16px;
+}
+.train .paper-box > p {
+  margin: 0;
+  color: inherit;
 }
 .weights,
 .hours {
@@ -855,11 +1223,56 @@ html {
   font-size: 14px;
 }
 .rest {
-  color: var(--yellow);
-  font-size: 16px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: none;
+  color: var(--soft);
+  font-size: 15px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+.rest.running {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+.train header .count {
+  font-size: 15px;
+}
+.train aside {
+  display: none;
+}
+.workout-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  text-align: left;
+}
+.workout-list b {
+  line-height: 1.25;
+}
+.workout-list small {
+  flex-shrink: 0;
+}
+.workout-list [aria-current] {
+  background: var(--yellow);
+  color: var(--forest);
+}
+.warmup {
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  border-left: 4px solid var(--yellow);
+  background: var(--panel);
+  font-size: 16px;
 }
 .reps {
   display: grid;
@@ -909,8 +1322,29 @@ html {
   color: #7fa596;
   cursor: default;
 }
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 12px;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.stats div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.stats dt {
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.3;
+}
+.stats dd {
+  margin: 0;
+  font: 700 40px/1.05 var(--serif);
+  font-variant-numeric: tabular-nums;
+}
 .finished .lead {
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 .up {
   margin-bottom: 12px;
@@ -959,6 +1393,120 @@ html {
 }
 
 /* Progress */
+.progress section {
+  margin-top: 32px;
+}
+.progress .columns > :first-child > section:first-child {
+  margin-top: 20px;
+}
+.week-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.week-title h2 {
+  margin-right: auto;
+}
+.week-title .kg {
+  margin-right: 8px;
+}
+.week-title .outlined {
+  justify-content: center;
+  min-width: 44px;
+  padding: 0 12px;
+}
+.week-title .outlined:disabled {
+  border-color: var(--line);
+  color: #7fa596;
+  cursor: default;
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 16px;
+}
+.week button {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.2;
+}
+.week svg {
+  width: 100%;
+  max-width: 44px;
+}
+.week .steel {
+  fill: var(--edge);
+}
+.week rect:not(.steel) {
+  fill: var(--forest);
+  stroke: var(--edge);
+}
+.week .on.workout,
+.legend .workout::before {
+  fill: #2ba57a;
+  background: #2ba57a;
+}
+.week .on.protein,
+.legend .protein::before {
+  fill: #fff;
+  background: #fff;
+}
+.week .on.water,
+.legend .water::before {
+  fill: var(--yellow);
+  background: var(--yellow);
+}
+.week .on.sleep,
+.legend .sleep::before {
+  fill: var(--sage);
+  background: var(--sage);
+}
+.week rect.on {
+  stroke: none;
+}
+.progress .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend span::before {
+  width: 16px;
+  height: 8px;
+  border-radius: 2px;
+  content: '';
+}
+.legend span::first-letter {
+  text-transform: uppercase;
+}
+.progress .fine {
+  font-size: 14px;
+}
+.app .numbers.three {
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+}
+.three input {
+  height: 56px;
+  font-size: 24px;
+}
+.app .exercise .stuck-load {
+  color: var(--yellow);
+}
 .history {
   display: flex;
   align-items: center;
@@ -973,31 +1521,31 @@ html {
 .chart {
   padding-bottom: 16px;
 }
-.chart svg {
+.line-chart {
   width: 100%;
   max-width: 480px;
   margin-bottom: 8px;
   overflow: visible;
 }
-.chart polyline {
+.line-chart polyline {
   fill: none;
   stroke: var(--sage);
   stroke-linejoin: round;
   stroke-width: 2;
 }
-.chart circle {
+.line-chart circle {
   fill: var(--sage);
   stroke: var(--forest);
   stroke-width: 2;
 }
-.chart circle.last {
+.line-chart circle.last {
   fill: var(--yellow);
 }
-.chart text {
+.line-chart text {
   fill: var(--soft);
   font: 700 13px var(--sans);
 }
-.chart text.last {
+.line-chart text.last {
   fill: #fff;
 }
 .chart table {
@@ -1069,6 +1617,7 @@ html {
   margin-top: 8px;
 }
 .pick select {
+  min-width: 86px;
   min-height: 46px;
   padding: 0 12px;
   border: 2px solid var(--edge);
@@ -1221,17 +1770,79 @@ html {
     gap: 56px;
     align-items: start;
   }
-  .bar {
-    max-height: 250px;
+  .day-bar svg {
+    height: 270px;
   }
   .habits section:first-child {
     margin-top: 0;
     padding-top: 0;
     border-top: 0;
   }
-  .with-tabs main:not(.today) {
+  .app:not(.with-tabs):has(.plan) {
+    max-width: 1080px;
+  }
+  .plan,
+  .progress .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+  }
+  .plan .muscles,
+  .progress .columns > section {
+    margin-top: 0;
+  }
+  .plan .muscles {
+    position: sticky;
+    top: 100px;
+    padding: 26px 28px;
+    border-radius: 24px;
+    background: rgb(15 63 47 / 45%);
+  }
+  .muscles > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 24px;
+    align-items: center;
+  }
+  .settings {
+    columns: 2;
+    column-gap: 56px;
+  }
+  .settings > :is(h1, .lead) {
+    column-span: all;
+  }
+  .settings > :is(section, ul) {
+    break-inside: avoid;
+  }
+  .finished {
     width: 100%;
-    max-width: 720px;
+    max-width: 640px;
+    margin-inline: auto;
+  }
+  .train {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 560px);
+    grid-template-rows: auto 1fr auto;
+    column-gap: 40px;
+  }
+  .app:has(.train) {
+    max-width: 960px;
+  }
+  .train > :is(header, main, footer) {
+    grid-column: 2;
+  }
+  .train aside {
+    display: block;
+    grid-row: 1 / 4;
+    align-self: start;
+    margin: 72px 0 0 20px;
+    padding: 20px 10px;
+    border-radius: 20px;
+    background: rgb(15 63 47 / 45%);
+  }
+  .train aside h2 {
+    margin: 0 14px 12px;
   }
   .sheet {
     margin: auto;
@@ -1249,8 +1860,18 @@ html {
   .reps button:not([aria-pressed='true']):hover,
   .letters button:not([aria-pressed='true']):hover,
   .hours button:hover,
-  .bottles button:hover {
+  .bottles button:hover,
+  .check:not([aria-pressed='true']):hover,
+  .rest:hover {
     border-color: #fff;
+  }
+  .week button:hover {
+    background: var(--line);
+  }
+  .muscles button:hover b,
+  .what:hover b {
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
   .chip:hover {
     border-color: #fff;

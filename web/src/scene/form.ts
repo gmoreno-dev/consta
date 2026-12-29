@@ -1,5 +1,5 @@
 import { Fog, Group, Vector3 } from 'three'
-import { createBar, createPlate, seats, type PlateSpec } from './model'
+import { createBar, createGhost, createPlate, seats, type PlateSpec } from './model'
 import { createStage, ease, mix } from './stage'
 
 const SHAPES = [
@@ -10,19 +10,23 @@ const SHAPES = [
 ]
 const AWAY = 9
 
+/** What is written on a plate, and which of the four sizes it has. */
+export type FormPlate = { big: string; small: string; shape: number }
+
 export type FormScene = {
   /** One plate per field: on the bar when the field is right. */
   set(on: boolean[]): void
   /** The bar shakes its head. */
   refuse(): void
-  /** The bar goes up, as when a lift is done. */
+  /** The bar goes up, as when a lift is done. In the app it comes back. */
   lift(): void
   stop(): void
 }
 
-/** The end of a barbell that gets a plate for each field done right. */
-export function startForm(canvas: HTMLCanvasElement, labels: string[], calm: boolean): FormScene | undefined {
-  const specs: PlateSpec[] = labels.map((big, i) => ({ ...SHAPES[i]!, front: { big, small: 'consta' } }))
+/** The end of a barbell that gets a plate for each thing done: the fields of a form, or the habits of the day. */
+export function startForm(canvas: HTMLCanvasElement, wanted: FormPlate[], calm: boolean, place: 'page' | 'app' = 'page'): FormScene | undefined {
+  const app = place === 'app'
+  const specs: PlateSpec[] = wanted.map(({ big, small, shape }) => ({ ...SHAPES[shape]!, front: { big, small } }))
   const seat = seats(specs)
   const slide = specs.map(() => ({ at: AWAY, speed: 0, goal: AWAY }))
   const pointer = { x: 0, y: 0 }
@@ -34,6 +38,7 @@ export function startForm(canvas: HTMLCanvasElement, labels: string[], calm: boo
   let heightGoal = 0
   let roll = 0
   let rollGoal = 0
+  let back = 0
 
   const stage = createStage(canvas, ({ time, delta, wide, tired }) => {
     const still = calm || tired
@@ -49,12 +54,13 @@ export function startForm(canvas: HTMLCanvasElement, labels: string[], calm: boo
     if (Math.abs(jolt) + Math.abs(joltSpeed) > 0.002) moving = true
     else jolt = joltSpeed = 0
 
-    const near = wide ? 1 : 0.94 // a strip across the top of a phone, or the whole side of a computer screen
+    const near = app ? 0.75 : wide ? 1 : 0.94 // a strip across the top of a phone, or the whole side of a computer screen
     camera.position.set((15.6 + look.x * 0.8) * near, (3.5 - look.y * 0.6) * near, (11.4 - look.x * 0.8) * near)
-    camera.lookAt(aim.set(6.5, -0.1, 0))
+    camera.lookAt(aim.set(app ? 6.9 : 6.5, app ? 0.12 : -0.1, 0))
     fog.far = wide ? 19 : 28 // in the strip, the far end fades away behind the text
     const { clientWidth: w, clientHeight: h } = canvas
-    camera.setViewOffset(w, h, wide ? -0.2 * w : -0.02 * w, wide ? 0 : 0.11 * h, w, h)
+    if (app) camera.clearViewOffset()
+    else camera.setViewOffset(w, h, wide ? -0.2 * w : -0.02 * w, wide ? 0 : 0.11 * h, w, h)
 
     barbell.position.set(-jolt, height + Math.abs(jolt) * 0.5, Math.sin(time * 34) * shake * 0.35)
     barbell.rotation.x = roll
@@ -78,6 +84,7 @@ export function startForm(canvas: HTMLCanvasElement, labels: string[], calm: boo
       plate.position.x = seat[i]! + s.at
       plate.rotation.x = -s.at * 0.45 // rolls in
       plate.visible = s.at < AWAY - 0.05
+      if (ghosts[i]) ghosts[i].visible = s.goal > 0
       plate.position.y = mix(0, 0.5, Math.min(1, s.at / AWAY))
     })
     return moving
@@ -86,12 +93,14 @@ export function startForm(canvas: HTMLCanvasElement, labels: string[], calm: boo
 
   const { scene, camera, floor } = stage
   const aim = new Vector3()
-  const fog = new Fog('#00513a', 13)
+  const fog = new Fog(app ? '#04251b' : '#00513a', 13)
   scene.fog = fog
   floor.position.y = -SHAPES[0]!.radius
   const barbell = new Group()
   const plates = specs.map((spec) => createPlate(spec, 512))
-  barbell.add(createBar(), ...plates)
+  const ghosts = app ? specs.map(createGhost) : [] // where the missing ones go
+  ghosts.forEach((ghost, i) => (ghost.position.x = seat[i]!))
+  barbell.add(createBar(), ...plates, ...ghosts)
   scene.add(barbell)
 
   const move = (event: PointerEvent) => {
@@ -112,10 +121,12 @@ export function startForm(canvas: HTMLCanvasElement, labels: string[], calm: boo
       stage.wake()
     },
     lift() {
-      heightGoal = 9
+      heightGoal = app ? 1.3 : 9
+      if (app) back = window.setTimeout(() => ((heightGoal = 0), stage.wake()), 900)
       stage.wake()
     },
     stop() {
+      clearTimeout(back)
       removeEventListener('pointermove', move)
       stage.dispose()
     },

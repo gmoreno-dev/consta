@@ -32,7 +32,9 @@ A base de tudo é a diretriz de 2026 do ACSM, o colégio americano de medicina d
 - Com menos de 5 séries no dia, o músculo tem um exercício só. Com 5 ou mais, tem dois, de movimentos diferentes, com metade das séries pra cada. Quais entram primeiro sai da [pesquisa sobre exercícios](exercicios-e-fontes.md). Na ficha de força, os compostos vêm antes de tudo.
 - Quem escolhe até 3 músculos de foco ganha séries extras neles. A conta também está lá.
 - Dia de treino ou de descanso: com 4 vezes por semana, o app conta segunda, terça, quinta e sexta. Quem está atrás dessa conta continua sendo chamado até alcançar, e quem está em dia vê "Hoje é descanso", com o próximo treino liberado do mesmo jeito.
-- "Tô com pouco tempo" deixa um exercício por músculo, só naquele dia.
+- "Tô com pouco tempo" deixa um exercício por músculo, no máximo quatro, só naquele dia.
+- Depois de 24 treinos, quem começou como iniciante vê a opção de passar pra ficha de quem já treina, com mais séries. Dá uns dois meses pra quem treina 3 vezes por semana.
+- O tempo que aparece em cada treino conta uns 40 segundos por série mais o descanso que a pessoa escolheu.
 - Treino em casa sem nenhum equipamento ficou fora da v1: sem peso, não dá pra treinar costas e bíceps direito.
 
 ### 2. Primeira carga
@@ -57,13 +59,25 @@ A base de tudo é a diretriz de 2026 do ACSM, o colégio americano de medicina d
 
 **De onde vem o limite de 10%:** só da diretriz antiga ([ACSM 2009](https://doi.org/10.1249/mss.0b013e3181915670), não li inteiro). A de 2026 não repete esse número. Ela diz que dá pra ter benefício sem progredir e que progredir importa pra quem quer continuar evoluindo. A tela deve citar 2009.
 
-### 4. Trocar exercício
+**Carga parada (rascunho):** três treinos com a mesma carga e nenhuma repetição a mais, o app mostra duas saídas: voltar uns 10% e subir de novo, ou trocar o exercício. Não achei estudo que diga quantos treinos esperar nem qual saída é melhor. Semana de descanso marcada de antemão ficou de fora: num teste com 39 pessoas treinadas, parar uma semana no meio de nove não rendeu mais músculo e atrapalhou a força ([Coleman 2024](https://doi.org/10.7717/peerj.16777), não li inteiro).
+
+### 4. Aquecimento e descanso
+
+**Aquecimento, no app:** na primeira vez que cada músculo grande ou pequeno trabalha no dia, uma série de 5 repetições com 80% da carga, arredondada pra baixo no passo do aparelho. Só aparece quando o app já conhece a carga, e não entra na conta das séries.
+
+**O que sustenta:** com 15 homens que já treinavam, 5 repetições com 80% da carga renderam mais no treino do que aquecer com 40% ou 60% ([Viveiros 2024](https://doi.org/10.1016/j.jbmt.2024.08.004), não li inteiro). É pouca gente e mede um treino, não meses. Os autores sugerem aquecer em cada exercício. Fazer só no primeiro de cada músculo é rascunho, pra não alongar o treino.
+
+**Descanso, no app:** 2 minutos, e a pessoa pode mudar pra 1:00, 1:30 ou 3:00, com ou sem som no fim.
+
+**O que sustenta:** descansar mais de 60 segundos dá uma vantagem pequena de músculo, e acima de 90 segundos já não apareceu diferença ([Singer 2024](https://doi.org/10.3389/fspor.2024.1429789), não li inteiro). A diretriz de 2026 diz que faltam dados pra músculo e que o descanso não mudou a força ([Currier 2026](https://doi.org/10.1249/mss.0000000000003897)).
+
+### 5. Trocar exercício
 
 **No app:** a pessoa toca em "Não tem na academia" ou "Não quero fazer" e pronto: a IA escolhe outro exercício do mesmo músculo, dentro da lista liberada, e a ficha da semana já muda. O recusado não volta nas próximas fichas, e dá pra desfazer. Se a academia não tem polia, barra ou halter, uma confirmação tira tudo daquele tipo de uma vez. O que é da academia some quando a pessoa muda de lugar, e o que ela não quer fazer continua valendo. O histórico de carga é separado por exercício.
 
 **O que sustenta:** máquina e peso livre empataram em ganho de músculo ([Haugen 2023](https://doi.org/10.1186/s13102-023-00713-4)), mas a diretriz considera que ainda faltam dados pra cravar isso. Em força, ela não viu diferença ([Currier 2026](https://doi.org/10.1249/mss.0000000000003897)). Variar um pouco parece ajudar, e trocar demais e sem critério pode atrapalhar ([Kassiano 2022](https://doi.org/10.1519/jsc.0000000000004258), não li inteiro). Os estudos de cada exercício estão em [exercicios-e-fontes.md](exercicios-e-fontes.md).
 
-### 5. Dor
+### 6. Dor
 
 **Como está nas telas:** a pessoa marca onde dói e os exercícios que pegam ali somem da ficha.
 
@@ -79,7 +93,7 @@ A base de tudo é a diretriz de 2026 do ACSM, o colégio americano de medicina d
 
 **O limite precisa de um profissional.** Os testes aceitavam dor até 5 de 10, desde que passasse até o treino ou a manhã seguinte, mas quase sempre com fisioterapeuta acompanhando. Sem ninguém olhando, o nosso tem que ser menor. Quem define isso e as trocas é um fisioterapeuta ou profissional de educação física. Até lá, a v1 fica com a regra simples de tirar o exercício, que é mais cuidadosa, e o texto não diz que a ciência manda tirar.
 
-### 6. Triagem antes da ficha
+### 7. Triagem antes da ficha
 
 **No app:** sete perguntas de sim ou não, mais uma sobre gravidez, numa lista só, com o botão "Nenhum desses". Marcou alguma, a ficha aparece, mas o treino só abre depois de confirmar que um médico liberou. A partir de 70 anos, pede a liberação de qualquer jeito.
 
@@ -91,13 +105,13 @@ A base de tudo é a diretriz de 2026 do ACSM, o colégio americano de medicina d
 
 ## Hábitos
 
-### 7. Sono
+### 8. Sono
 
 **No app:** um toque, "dormi 7 horas ou mais". Uma noite ruim não muda o treino, só aparece na semana.
 
 **O que sustenta:** o consenso de 2015 recomenda 7 horas ou mais por noite, dos 18 aos 60 anos ([Watson 2015](https://doi.org/10.5665/sleep.4716), não li inteiro). Dormir pouco piorou pelo menos uma medida de força em 10 de 13 estudos. A carga máxima, porém, quase não caiu depois de uma noite ruim só ([Easow 2025](https://doi.org/10.1007/s11325-025-03413-0)).
 
-### 8. Proteína
+### 9. Proteína e refeições
 
 **No app:** meta de 1,6 g por quilo, com atalhos de comida. Chegou perto, conta como feito. A margem de 0,2 g por quilo é rascunho baseado no estudo de Steele: pra 70 kg, a meta é 112 g e 98 g já fecha a anilha.
 
@@ -105,9 +119,21 @@ A base de tudo é a diretriz de 2026 do ACSM, o colégio americano de medicina d
 
 **Vale lembrar:** o próprio Morton diz que o treino pesa muito mais que a proteína.
 
-### 9. Lembretes
+**As refeições, no app:** quatro por dia, cada uma com um quarto da meta. A pessoa marca "Comi", muda a porção, pede outra pra IA ou escolhe na lista. O que ela não come nunca aparece. São 25 refeições comuns no Brasil, escritas à mão em `api/app/engine/meals.py`, e a porção é uma conta: quantos ovos ou filés faltam pra chegar no quarto do dia, em números inteiros.
 
-**No app:** depois do primeiro treino vem uma pergunta só, "que horas você costuma treinar?". O aviso chega nessa hora, só em dia de treino e com o treino da vez. Quem faltou recebe o mesmo convite no dia seguinte, sem bronca. Água (10h), proteína (13h) e sono (22h) ficam desligados até a pessoa ligar. Esses horários são rascunho.
+**O que sustenta:** uma revisão sugere 0,4 g por quilo em pelo menos quatro refeições, o que dá 1,6 no dia ([Schoenfeld 2018](https://doi.org/10.1186/s12970-018-0215-1), não li inteiro). Num teste com 26 homens jovens, reforçar a proteína do café da manhã, que costuma ser a mais fraca, ficou perto de render mais músculo, mas sem fechar a prova: P=0,06 ([Yasuda 2020](https://doi.org/10.1093/jn/nxaa101), não li inteiro). O total do dia continua valendo mais que a divisão.
+
+**O limite:** a sugestão só fala de proteína. Não conta caloria, não trata doença nem alergia e não é dieta. Montar plano alimentar pra uma pessoa é trabalho de nutricionista ([Lei 8.234/1991](https://www.planalto.gov.br/ccivil_03/leis/1989_1994/l8234.htm)). Um nutricionista precisa revisar a lista antes de abrir pro público.
+
+### 10. Cardio
+
+**No app:** aparece sozinho só pra quem escolheu saúde como objetivo. Os outros ligam nos Ajustes. A meta é de 150 minutos moderados nos últimos 7 dias, e minuto puxado vale o dobro.
+
+**O que sustenta:** a recomendação da OMS é de 150 a 300 minutos moderados por semana, ou metade disso se for puxado ([Bull 2020](https://doi.org/10.1136/bjsports-2020-102955), não li inteiro). Fazer cardio junto com musculação melhorou o fôlego sem atrapalhar músculo nem força ([Held 2026](https://doi.org/10.1007/s40279-026-02401-y), não li inteiro). Quando os dois caem no mesmo dia, o app sugere o peso primeiro: a mesma revisão não achou diferença clara pela ordem, só uma tendência a favor da força.
+
+### 11. Lembretes
+
+**No app:** depois do primeiro treino vem uma pergunta só, "que horas você costuma treinar?". O aviso chega nessa hora, só em dia de treino e com o treino da vez. Quem faltou recebe o mesmo convite no dia seguinte, sem bronca. Água (10h), refeições (7h, 12h, 16h e 20h) e sono (22h) ficam desligados até a pessoa ligar, e ela muda as horas das refeições e do sono. Esses horários são rascunho.
 
 **O que sustenta:** num teste com 61.293 alunos de academia, planejar, receber mensagem 30 minutos antes e ganhar um incentivo de centavos aumentou as visitas em 9%. O melhor resultado, 27%, veio de um bônus pra quem voltava depois de faltar, e os autores avisam que os campeões costumam sair inflados. Só 8% dos programas ainda tinham efeito nas quatro semanas seguintes ([Milkman 2021](https://doi.org/10.1038/s41586-021-04128-4)). Entre apps de atividade física, os que mandam mensagem e personalizam funcionam melhor ([Laranjo 2020](https://doi.org/10.1136/bjsports-2020-102892), não li inteiro). Hábito de saúde leva uns 2 a 5 meses, não 21 dias ([Singh 2024](https://doi.org/10.3390/healthcare12232488)).
 
@@ -115,9 +141,9 @@ A base de tudo é a diretriz de 2026 do ACSM, o colégio americano de medicina d
 
 ## IA
 
-### 10. O que a IA pode fazer
+### 12. O que a IA pode fazer
 
-**No app:** ela só escolhe o substituto numa troca, dentro de uma lista fechada. A ficha, as séries, as repetições, a progressão e as metas saem do código.
+**No app:** ela só escolhe o substituto numa troca, de exercício ou de refeição, dentro de uma lista fechada. A ficha, as séries, as repetições, a progressão, as porções e as metas saem do código.
 
 **O que sustenta:** uma revisão de 52 trabalhos sobre fichas feitas por IA achou sempre os mesmos pontos fracos: dose, progressão, individualização e segurança. Ela conclui que essas fichas precisam de um profissional revisando ([Wu 2026](https://doi.org/10.52082/jssm.2026.1078), não li inteiro). São justamente as partes que a gente deixa no código.
 
@@ -142,7 +168,7 @@ Nenhum destes eu li, são indicação de onde buscar base. Só o primeiro teve a
 - **How to Change**, Katy Milkman, 2021. Ela lidera o teste com 61 mil alunos citado nos lembretes.
 - **Good Habits, Bad Habits**, Wendy Wood, 2019. Sobre como hábito se forma.
 
-Os atalhos de comida saem da tabela TACO, da Unicamp, arredondados: filé de 100 g de frango ou carne (30 g de proteína), 2 ovos cozidos (13), uma concha de feijão (7) e um copo de leite de 200 ml (6). O whey (24) é o que costuma vir no rótulo. Conferi esses valores em sites que citam a TACO, não na tabela original.
+Os atalhos de comida e as refeições saem da tabela TACO, da Unicamp, arredondados: filé de 100 g de frango ou carne (30 g de proteína), 2 ovos cozidos (13), uma concha de feijão (7) e um copo de leite de 200 ml (6). O whey (24) é o que costuma vir no rótulo. Conferi esses valores em duas cópias independentes da TACO, que batem entre si, não no PDF original. O tamanho de cada porção (concha, filé pequeno, colher de servir) é rascunho.
 
 ## O que continua sem fonte
 
@@ -150,4 +176,6 @@ Os atalhos de comida saem da tabela TACO, da Unicamp, arredondados: filé de 100
 - O tamanho do ajuste na primeira carga.
 - O passo a passo de como fazer cada exercício. É a técnica comum, escrita em palavras simples. Um profissional de educação física precisa revisar antes de abrir pro público.
 - A margem de 0,2 g por quilo pra fechar a proteína.
-- O descanso de 2 minutos da tela de treino. A diretriz diz que faltam dados pra músculo e que não mudou a força.
+- Três treinos pra dizer que a carga parou, e o que fazer depois.
+- Os 24 treinos pra deixar de ser iniciante.
+- O tamanho das porções nas refeições.

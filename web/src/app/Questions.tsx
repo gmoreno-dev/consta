@@ -97,8 +97,8 @@ export function Questions({ question, editing, go, back, onDone }: Props) {
     setBusy(true)
     setWarning('')
     try {
-      const days = await api<PlanDay[]>('POST', '/plans/preview', { answers: full, refused })
-      savePlan({ answers: full, refused, cleared, days }, { partial: full }) // to go back and change something
+      const fresh = await api<{ days: PlanDay[]; rules: number }>('POST', '/plans/preview', { answers: full, refused })
+      savePlan({ answers: full, refused, cleared, ...fresh }, { partial: full }) // to go back and change something
       onDone(editing ? 'Ficha refeita. Suas cargas continuam.' : '')
     } catch (error) {
       setWarning((error as ApiError).message)

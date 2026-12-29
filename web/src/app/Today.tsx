@@ -1,43 +1,48 @@
 import { useState } from 'react'
-import { KINDS, br, letter, localDate, minutes, proteinDone, proteinTarget, shorten, toNumber, waterTarget, type Exercise, type Habit } from './data'
-import { Choice, Sheet, type Notice } from './parts'
-import { getStore, saveLog, saveWorkout, todayLog, update, useStore } from './store'
+import { CARDIO_TARGET, KINDS, br, letter, localDate, minutes, proteinDone, proteinTarget, shorten, toNumber, waterTarget, type Exercise, type Habit } from './data'
+import { DayBar } from './DayBar'
+import { DayLine } from './Meals'
+import { PlanNews } from './News'
+import { Choice, type Notice } from './parts'
 import { NotifyCard } from './Reminders'
+import { getStore, saveLog, saveWorkout, todayLog, update, useStore, type Store } from './store'
+import { Why } from './why'
 
 const BOTTLE = 500
-// Grams of protein in what people really eat: a 100 g fillet, 2 boiled eggs, a ladle of beans, a 200 ml glass.
-// From TACO (Unicamp, 4th edition), rounded, and the usual label for whey.
-const FOODS = [
-  ['Frango ou carne', 30],
-  ['2 ovos', 13],
-  ['Feijão', 7],
-  ['Leite', 6],
-  ['Whey', 24],
-] as const
-
 type Props = { byId: Map<number, Exercise>; go: (to: string) => void; say: (notice?: Notice) => void }
+
+/** What the day asks for, and what is already done. */
+export function dayPlates(store: Store) {
+  const { draft, settings, workout } = store
+  const { answers } = draft!
+  const log = todayLog(store)
+  const trained = workout?.date === localDate() && workout.finished
+  const water = waterTarget(answers.sex)
+  return [
+    { key: 'workout', label: 'Treino', small: trained || log.due ? 'de hoje' : 'descanso', missing: 'o treino', on: trained || !log.due },
+    { key: 'protein', label: 'Proteína', small: `${proteinTarget(answers.weight_kg)} g`, missing: 'a proteína', on: proteinDone(log.protein_g, answers.weight_kg) },
+    { key: 'water', label: 'Água', small: `${br(water / 1000)} litros`, missing: 'a água', on: log.water_ml >= water },
+    { key: 'sleep', label: 'Sono', small: '7 horas', missing: 'o sono', on: log.slept_enough === true },
+  ].filter(({ key }) => !settings.hidden.includes(key as Habit))
+}
 
 export function Today({ byId, go, say }: Props) {
   const store = useStore()
   const { draft, settings } = store
-  const [typing, setTyping] = useState(false)
   const { answers, days, cleared } = draft!
   const log = todayLog(store)
   const workout = store.workout?.date === localDate() ? store.workout : undefined
   const trained = !!workout?.finished
   const started = !!workout && !trained && Object.values(workout.done).flat().length > 0
+  const cardio = settings.cardio ?? answers.goal === 'health'
   const next = store.next % days.length
   const day = started ? workout.day : next
   const list = days[day]!.exercises
+  const short = shorten(list, byId)
   const locked = answers.health_alert && !cleared
 
-  const target = { protein: proteinTarget(answers.weight_kg), water: waterTarget(answers.sex) }
-  const plates = [
-    { key: 'workout', label: 'Treino', missing: 'o treino', on: trained || !log.due },
-    { key: 'protein', label: 'Proteína', missing: 'a proteína', on: proteinDone(log.protein_g, answers.weight_kg) },
-    { key: 'water', label: 'Água', missing: 'a água', on: log.water_ml >= target.water },
-    { key: 'sleep', label: 'Sono', missing: 'o sono', on: log.slept_enough === true },
-  ].filter(({ key }) => !settings.hidden.includes(key as Habit))
+  const water = waterTarget(answers.sex)
+  const plates = dayPlates(store)
   const left = plates.filter((plate) => !plate.on)
   const title =
     left.length === 0
@@ -46,21 +51,14 @@ export function Today({ byId, go, say }: Props) {
         ? `Falta só ${left[0]!.missing} pra fechar a barra`
         : `Faltam ${['', '', 'duas', 'três', 'quatro'][left.length]} anilhas pra fechar a barra`
 
-  function start(short = false) {
+  function start(chosen = list) {
     if (locked) return go('ficha')
     if (!started) {
-      const chosen = short ? shorten(list, byId) : list
       update({
         workout: { date: localDate(), day, list: chosen, at: 0, done: {}, kg: {}, found: [], finished: false, restUntil: 0 },
       })
     }
     go('treino')
-  }
-
-  function eat(grams: number, text: string) {
-    const before = log.protein_g
-    saveLog({ protein_g: Math.min(before + grams, 1000) })
-    say({ text, undo: () => saveLog({ protein_g: before }) })
   }
 
   return (
@@ -69,12 +67,12 @@ export function Today({ byId, go, say }: Props) {
         <h1 tabIndex={-1} aria-live="polite">
           {title}
         </h1>
-        <Bar plates={plates} />
+        <DayBar plates={plates} lift={left.length === 0} />
         <section className="next">
           <p>{started ? 'Você parou no meio' : trained ? 'Hoje já consta. O próximo é' : log.due ? 'Seu treino de hoje' : 'Hoje é descanso. Se quiser adiantar'}</p>
           <h2>
             Treino {letter(day)}: {KINDS[days[day]!.kind]}
-            {!trained && !started && <small>uns {minutes(list)} min</small>}
+            {!trained && !started && <small>uns {minutes(list, settings.rest_seconds)} min</small>}
           </h2>
           {trained ? (
             <button type="button" className="button done" onClick={() => go('progresso')}>
@@ -85,9 +83,9 @@ export function Today({ byId, go, say }: Props) {
               {locked ? 'Ver o que falta' : started ? 'Continuar' : 'Começar'}
             </button>
           )}
-          {!trained && !locked && !started && (
-            <button type="button" className="quiet" onClick={() => start(true)}>
-              Tô com pouco tempo: uns {minutes(shorten(list, byId))} min
+          {!trained && !locked && !started && short.length < list.length && (
+            <button type="button" className="quiet" onClick={() => start(short)}>
+              Tô com pouco tempo: uns {minutes(short, settings.rest_seconds)} min
             </button>
           )}
           {started && (
@@ -103,20 +101,31 @@ export function Today({ byId, go, say }: Props) {
             </button>
           )}
         </section>
+        <PlanNews say={say} />
         <NotifyCard say={say} />
       </div>
 
       <div className="habits">
+        {!settings.hidden.includes('protein') && (
+          <DayLine go={go} say={say} day={trained ? workout.day : day} trained={trained} onStart={() => start()} />
+        )}
         {!settings.hidden.includes('water') && (
           <section>
             <h3>
               Água
               <small aria-live="polite">
-                {br(log.water_ml / 1000)} de {br(target.water / 1000)} litros
+                {br(log.water_ml / 1000)} de{' '}
+                <Why
+                  question={`Por que ${br(water / 1000)} litros?`}
+                  answer="É a quantidade adequada pra um adulto num dia comum. Com muito calor ou treino longo, bebe mais."
+                  topics={['water']}
+                >
+                  {br(water / 1000)} litros
+                </Why>
               </small>
             </h3>
             <div className="bottles">
-              {Array.from({ length: target.water / BOTTLE }, (_, i) => {
+              {Array.from({ length: water / BOTTLE }, (_, i) => {
                 const full = (i + 1) * BOTTLE
                 return (
                   <button
@@ -132,35 +141,17 @@ export function Today({ byId, go, say }: Props) {
             <p>Um toque por garrafa de 500 ml.</p>
           </section>
         )}
-        {!settings.hidden.includes('protein') && (
-          <section>
-            <h3>
-              Proteína
-              <small aria-live="polite">
-                {log.protein_g} de {target.protein} g
-              </small>
-            </h3>
-            <progress max={target.protein} value={Math.min(log.protein_g, target.protein)} aria-label="Proteína de hoje" />
-            <div className="chips">
-              {log.protein_g === 0 && log.protein_yesterday_g > 0 && (
-                <button type="button" className="chip light" onClick={() => eat(log.protein_yesterday_g, `Copiei o dia de ontem: ${log.protein_yesterday_g} g.`)}>
-                  Igual a ontem
-                </button>
-              )}
-              {FOODS.map(([name, grams]) => (
-                <button key={name} type="button" className="chip" onClick={() => eat(grams, `Mais ${grams} g de proteína.`)}>
-                  {name} +{grams} g
-                </button>
-              ))}
-              <button type="button" className="chip" onClick={() => setTyping(true)}>
-                Digitar
-              </button>
-            </div>
-          </section>
-        )}
         {!settings.hidden.includes('sleep') && (
           <section className="sleep">
-            <h3>Dormiu 7 horas ou mais?</h3>
+            <h3>
+              <span>
+                Dormiu{' '}
+                <Why question="Por que 7 horas?" answer={answers.age > 60 ? 'O estudo vai até os 60 anos. Depois disso, as 7 horas valem como referência.' : undefined} topics={['sleep']}>
+                  7 horas
+                </Why>{' '}
+                ou mais?
+              </span>
+            </h3>
             <div className="row">
               <Choice on={log.slept_enough === true} onClick={() => saveLog({ slept_enough: true })}>
                 Sim
@@ -171,71 +162,76 @@ export function Today({ byId, go, say }: Props) {
             </div>
           </section>
         )}
+        {cardio && <Cardio say={say} />}
       </div>
 
-      {typing && (
-        <Sheet title="Quanta proteína?" onClose={() => setTyping(false)}>
-          <p>O número tá na embalagem, em gramas. Uma porção de carne do tamanho da sua mão tem uns 30.</p>
-          <form
-            className="numbers"
-            onSubmit={(event) => {
-              event.preventDefault()
-              const grams = Math.round(toNumber(String(new FormData(event.currentTarget).get('grams'))))
-              setTyping(false)
-              if (grams > 0 && grams <= 500) eat(grams, `Mais ${grams} g de proteína.`)
-            }}
-          >
-            <label>
-              Gramas
-              <input name="grams" inputMode="numeric" autoComplete="off" maxLength={3} autoFocus />
-            </label>
-            <button type="submit" className="button">
-              Somar
-            </button>
-          </form>
-        </Sheet>
-      )}
     </main>
   )
 }
 
-const SHAPES: Record<string, { x: number; width: number; height: number; fill: string }> = {
-  workout: { x: 248, width: 44, height: 200, fill: '#2ba57a' },
-  protein: { x: 204, width: 40, height: 170, fill: '#fff' },
-  water: { x: 164, width: 36, height: 140, fill: '#ffe14a' },
-  sleep: { x: 126, width: 34, height: 112, fill: '#8cc2ae' },
-}
+/** Minutes of the last 7 days. Hard ones count twice, as in the guideline. */
+function Cardio({ say }: { say: Props['say'] }) {
+  const log = todayLog(useStore())
+  const [hard, setHard] = useState(false)
+  const [typing, setTyping] = useState(false)
+  const week = log.cardio_before + log.cardio_min
 
-/** One plate for each habit of the day. */
-function Bar({ plates }: { plates: { key: string; label: string; on: boolean }[] }) {
+  function add(minutes: number) {
+    const before = log.cardio_min
+    const count = hard ? minutes * 2 : minutes
+    saveLog({ cardio_min: Math.min(before + count, 1440) })
+    setTyping(false)
+    say({ text: `Mais ${count} minutos de cardio.`, undo: () => saveLog({ cardio_min: before }) })
+  }
+
   return (
-    <svg className="bar" viewBox="60 0 330 220" aria-hidden="true">
-      <g className="steel">
-        <rect x="60" y="100" width="240" height="20" rx="4" />
-        <rect x="290" y="104" width="110" height="12" />
-        <rect x="294" y="84" width="12" height="52" rx="4" />
-      </g>
-      {plates.map(({ key, label, on }) => {
-        const { x, width, height, fill } = SHAPES[key]!
-        const box = { x, width, height, y: 110 - height / 2, rx: 7 }
-        const text = (
-          <text transform={`translate(${x + width / 2 + 5} 110) rotate(-90)`} textAnchor="middle" fontSize="16">
-            {label}
-          </text>
-        )
-        return (
-          <g key={key}>
-            <g className="empty">
-              <rect {...box} x={x + 1} y={box.y + 1} width={width - 2} height={height - 2} />
-              {text}
-            </g>
-            <g className={on ? 'plate on' : 'plate'}>
-              <rect {...box} fill={fill} />
-              {text}
-            </g>
-          </g>
-        )
-      })}
-    </svg>
+    <section>
+      <h3>
+        Cardio
+        <small aria-live="polite">
+          {week} de{' '}
+          <Why
+            question={`Por que ${CARDIO_TARGET} minutos?`}
+            answer="A conta é dos últimos 7 dias. Moderado é quando dá pra conversar, mas não pra cantar. Se for no mesmo dia da musculação, faz o peso primeiro."
+            topics={['cardio', 'cardio_and_weights']}
+          >
+            {CARDIO_TARGET} minutos
+          </Why>
+        </small>
+      </h3>
+      <progress max={CARDIO_TARGET} value={Math.min(week, CARDIO_TARGET)} aria-label="Cardio dos últimos 7 dias" />
+      <div className="chips">
+        {[10, 20, 30].map((minutes) => (
+          <button key={minutes} type="button" className="chip" onClick={() => add(minutes)}>
+            +{minutes} min
+          </button>
+        ))}
+        <button type="button" className="chip" aria-expanded={typing} onClick={() => setTyping(!typing)}>
+          Outro
+        </button>
+      </div>
+      {typing && (
+        <form
+          className="numbers"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const minutes = Math.round(toNumber(String(new FormData(event.currentTarget).get('minutes'))))
+            if (minutes > 0 && minutes <= 600) add(minutes)
+          }}
+        >
+          <label>
+            Minutos
+            <input name="minutes" inputMode="numeric" autoComplete="off" maxLength={3} autoFocus />
+          </label>
+          <button type="submit" className="button">
+            Somar
+          </button>
+        </form>
+      )}
+      <label className="switch">
+        <span>Foi puxado, nem dava pra conversar (vale o dobro)</span>
+        <input type="checkbox" role="switch" checked={hard} onChange={(event) => setHard(event.target.checked)} />
+      </label>
+    </section>
   )
 }

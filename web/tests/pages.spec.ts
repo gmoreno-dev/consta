@@ -74,8 +74,8 @@ test('the sample explains each number without moving the page', async ({ page })
 test('the sample is what the app really gives', async ({ page, request }) => {
   type Row = { name: string; min_reps: number; max_reps: number }
   const answers = { goal: 'muscle', level: 'trained', days: 5, place: 'gym', age: 25, weight_kg: 70, health_alert: false }
-  const [first] = await (await request.post('/api/plans/preview', { data: { answers } })).json()
-  const byId = new Map<number, Row>((await (await request.get('/api/exercises')).json()).map((e: Row & { id: number }) => [e.id, e]))
+  const [first] = (await (await request.post('/api/plans/preview', { data: { answers } })).json()).days
+  const byId = new Map<number, Row>((await (await request.get('/api/catalog')).json()).exercises.map((e: Row & { id: number }) => [e.id, e]))
   const real = first.exercises.map(({ exercise_id, sets }: { exercise_id: number; sets: number }) => {
     const { name, min_reps, max_reps } = byId.get(exercise_id)!
     return `${name}${sets} séries de ${min_reps} a ${max_reps}`
@@ -137,7 +137,7 @@ test('a device without 3D gets a picture instead', async ({ page }) => {
 test('the phone goes through the day', async ({ page }) => {
   await page.goto('/')
   const items = page.locator('.day li')
-  for (const [i, time] of ['10:00', '13:00', '18:00', '22:00'].entries()) {
+  for (const [i, time] of ['10:00', '12:00', '18:00', '22:00'].entries()) {
     await items.nth(i).evaluate((item) => {
       const line = innerHeight * (innerWidth < 900 ? 0.72 : 0.5)
       const { top, height } = item.getBoundingClientRect()

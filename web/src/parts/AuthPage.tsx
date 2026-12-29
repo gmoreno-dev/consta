@@ -46,7 +46,7 @@ export function AuthPage({ plates, phrase, refused, done, children }: Props) {
         ])
         if (gone) return
         const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-        scene.current = startForm(canvas.current!, plates.map((plate) => plate.label), still)
+        scene.current = startForm(canvas.current!, plates.map(({ label }, shape) => ({ big: label, small: 'consta', shape })), still)
       } catch {}
       setKind(scene.current ? 'live' : 'flat')
     }

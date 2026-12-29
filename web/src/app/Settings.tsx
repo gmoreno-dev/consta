@@ -1,17 +1,20 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { api, type ApiError } from '../api'
 import { Field } from '../parts/fields'
-import { GEAR, HABITS, MUSCLES, PAINS, br, join, type Equipment, type Exercise, type Habit, type PlanDay } from './data'
-import type { Notice } from './parts'
+import { FOODS, GEAR, HABITS, MUSCLES, PAINS, br, join, sentence, type Equipment, type Exercise, type Habit, type PlanDay } from './data'
+import { AvoidSheet } from './Meals'
+import { Sheet, type Notice } from './parts'
 import { questionsFor, type Question } from './Questions'
 import { ReminderSheet, saveSettings, turnOff } from './Reminders'
 import { clear, forget, savePlan, useStore } from './store'
+import { RestPicker } from './Train'
 
 type Props = { byId: Map<number, Exercise>; go: (to: string) => void; say: (notice?: Notice) => void }
 
 export function Settings({ byId, go, say }: Props) {
   const { draft, settings, account } = useStore()
-  const [reminders, setReminders] = useState(false)
+  const [open, setOpen] = useState<'reminders' | 'rest' | 'avoid'>()
+  const close = () => setOpen(undefined)
   const { answers, refused, cleared } = draft!
 
   const text: Record<Question, [name: string, value: string]> = {
@@ -36,8 +39,8 @@ export function Settings({ byId, go, say }: Props) {
     const now = { ...answers, missing_equipment: change.missing_equipment ?? answers.missing_equipment }
     const left = change.refused ?? refused
     try {
-      const days = await api<PlanDay[]>('POST', '/plans/preview', { answers: now, refused: left })
-      savePlan({ answers: now, refused: left, cleared, days })
+      const fresh = await api<{ days: PlanDay[]; rules: number }>('POST', '/plans/preview', { answers: now, refused: left })
+      savePlan({ answers: now, refused: left, cleared, ...fresh })
       say({ text: 'Voltou. A ficha se refez.', undo: () => savePlan(draft!) })
     } catch (error) {
       say({ text: (error as ApiError).message })
@@ -56,7 +59,7 @@ export function Settings({ byId, go, say }: Props) {
   ]
   const called = [
     settings.remind_hour !== null && `treino às ${settings.remind_hour}h`,
-    ...settings.remind.filter((h) => !settings.hidden.includes(h)).map((h) => HABITS[h].toLowerCase()),
+    ...settings.remind.filter((h) => !settings.hidden.includes(h)).map((h) => (h === 'protein' ? 'refeições' : HABITS[h].toLowerCase())),
   ].filter((x) => x !== false)
 
   return (
@@ -67,8 +70,17 @@ export function Settings({ byId, go, say }: Props) {
         {questionsFor(answers).map((question) => (
           <Line key={question} name={text[question][0]} value={text[question][1]} onClick={() => go(`mudar-${question}`)} />
         ))}
-        <Line name="Lembretes" value={called.length ? sentence(join(called)) : 'Desligados'} onClick={() => setReminders(true)} />
       </ul>
+      <section className="day-settings">
+        <h2>Seu dia</h2>
+        <ul className="lines">
+          <Line name="Lembretes e horas" value={called.length ? sentence(join(called)) : 'Desligados'} onClick={() => setOpen('reminders')} />
+          <Line name="Descanso entre as séries" value={`${br(settings.rest_seconds / 60)} min, ${settings.sound ? 'com' : 'sem'} som`} onClick={() => setOpen('rest')} />
+          {!settings.hidden.includes('protein') && (
+            <Line name="O que você não come" value={settings.avoid.length ? join(settings.avoid.map((food) => FOODS[food])) : 'Como de tudo'} onClick={() => setOpen('avoid')} />
+          )}
+        </ul>
+      </section>
 
       {gone.length > 0 && (
         <section>
@@ -99,15 +111,28 @@ export function Settings({ byId, go, say }: Props) {
             />
           </label>
         ))}
+        <label className="switch">
+          <span>Cardio</span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={settings.cardio ?? answers.goal === 'health'}
+            onChange={(event) => saveSettings({ cardio: event.target.checked })}
+          />
+        </label>
       </section>
 
       {account && <Account email={account.email} hasPassword={account.has_password} />}
-      {reminders && <ReminderSheet onClose={() => setReminders(false)} say={say} />}
+      {open === 'reminders' && <ReminderSheet onClose={close} say={say} />}
+      {open === 'avoid' && <AvoidSheet onClose={close} />}
+      {open === 'rest' && (
+        <Sheet title="Descanso entre as séries" onClose={close}>
+          <RestPicker seconds={settings.rest_seconds} sound={settings.sound} onPick={(rest_seconds, sound) => saveSettings({ rest_seconds, sound })} />
+        </Sheet>
+      )}
     </main>
   )
 }
-
-const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 function Line({ name, value, onClick }: { name: string; value: string; onClick: () => void }) {
   return (

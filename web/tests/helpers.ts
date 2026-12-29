@@ -1,13 +1,14 @@
-import type { Page } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { expect, type Page } from '@playwright/test'
 
 export const PASSWORD = 'uma-senha-boa'
 export const newEmail = () => `teste-${crypto.randomUUID()}@consta.app`
 export const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name })
 
-type Choices = { days?: string; place?: string; pain?: string; health?: string }
+type Choices = { level?: string; days?: string; place?: string; pain?: string; health?: string }
 
 /** Answers everything the short way. Returns how many taps it took. */
-export async function answer(page: Page, { days = '4 vezes', place = 'Academia completa', pain, health }: Choices = {}) {
+export async function answer(page: Page, { level = 'Treino direto', days = '4 vezes', place = 'Academia completa', pain, health }: Choices = {}) {
   let taps = 0
   const tap = async (name: string | RegExp) => {
     await button(page, name).click()
@@ -16,7 +17,7 @@ export async function answer(page: Page, { days = '4 vezes', place = 'Academia c
   if (!page.url().includes('/app')) await page.goto('/app')
   await tap('Ganhar músculo')
   await tap('Tudo por igual')
-  await tap('Treino direto')
+  await tap(level)
   await tap(days)
   await tap(place)
   await tap('Homem')
@@ -58,5 +59,27 @@ export async function deleteAccount(page: Page) {
   await page.waitForURL('/')
 }
 
-/** What the server knows, read with the same login. */
-export const saved = (page: Page) => page.evaluate(() => fetch('/api/me').then((answer) => answer.json()))
+/** Straight to the API, with the login of the page. */
+export const server = (page: Page, method: string, path: string, body?: object) =>
+  page.evaluate(
+    async ({ method, path, body }) => {
+      const answer = await fetch(`/api${path}`, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) })
+      if (!answer.ok) throw new Error(`${method} ${path}: ${answer.status} ${await answer.text()}`)
+      return answer.status === 204 ? undefined : answer.json()
+    },
+    { method, path, body },
+  )
+
+/** What the server knows. */
+export const saved = (page: Page) => server(page, 'GET', '/me')
+
+/** Contrast, names and roles, and no sideways scroll, on a small phone too. */
+export async function checkScreen(page: Page) {
+  await page.emulateMedia({ reducedMotion: 'reduce' }) // half-faded text has no contrast
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  const size = page.viewportSize()!
+  for (const width of [320, size.width]) {
+    await page.setViewportSize({ width, height: size.height })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}px wide`).toBeLessThanOrEqual(width)
+  }
+}

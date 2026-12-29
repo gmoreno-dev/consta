@@ -1,13 +1,16 @@
 import {
   CanvasTexture,
   CylinderGeometry,
+  DoubleSide,
   Group,
   LatheGeometry,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   RepeatWrapping,
   RingGeometry,
   SRGBColorSpace,
+  TorusGeometry,
   Vector2,
 } from 'three'
 
@@ -133,6 +136,27 @@ export function createPlate(spec: PlateSpec, detail: number) {
     plate.add(decal)
   })
   return plate
+}
+
+/** The place of a plate that is still missing: only its outline. */
+export function createGhost({ radius, width }: PlateSpec) {
+  const ghost = new Group()
+  const body = new Mesh(
+    new CylinderGeometry(radius, radius, width, 64, 1, true),
+    new MeshBasicMaterial({ color: '#8cc2ae', transparent: true, opacity: 0.12, side: DoubleSide, depthWrite: false }),
+  )
+  body.rotation.z = Math.PI / 2
+  ghost.add(body)
+  for (const side of [1, -1]) {
+    const edge = new Mesh(
+      new TorusGeometry(radius, 0.022, 6, 96),
+      new MeshBasicMaterial({ color: '#8cc2ae', transparent: true, opacity: side > 0 ? 0.75 : 0.35 }),
+    )
+    edge.rotation.y = Math.PI / 2
+    edge.position.x = (side * width) / 2
+    ghost.add(edge)
+  }
+  return ghost
 }
 
 /** The rough grip in the middle of the bar. */

@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
-import { br, letter, KINDS, join, toNumber, type Exercise, type PlanExercise } from './data'
+import { KINDS, br, join, letter, longDate, toNumber, type Exercise, type PlanExercise } from './data'
+import { DayBar } from './DayBar'
 import { About } from './Plan'
-import type { Notice } from './parts'
-import { AskReminder } from './Reminders'
-import { getStore, saveWorkout, update, useStore, type SetDone, type Workout } from './store'
+import { Sheet, type Notice } from './parts'
+import { AskReminder, saveSettings } from './Reminders'
+import { ringAt, silence } from './sound'
+import { getStore, refresh, saveWorkout, summary, update, useStore, type SetDone, type Workout } from './store'
+import { dayPlates } from './Today'
+import { Studies, Why } from './why'
 
-const REST_SECONDS = 120
 // Weights to start with, from light to heavy. The first one is what most people can handle.
 const FIRST = {
   barbell: [20, 25, 30, 40, 50, 60],
@@ -23,9 +26,25 @@ type Props = {
   say: (notice?: Notice) => void
 }
 
+/** A workout of another day is over when the person leaves it. It does not touch the one of today, nor the line: the server puts each in its place. */
+export function closePast(byId: Map<number, Exercise>, say: Props['say']) {
+  const { workout: past, history } = getStore()
+  if (!past?.past) return
+  const { before, ...workout } = past
+  const done = summary(workout, byId)
+  if (done) {
+    const workouts = [...history!.workouts.filter((w) => w.date !== past.date), done]
+    saveWorkout({ ...workout, finished: true }, { history: { ...history!, workouts } })
+    say({ text: `Treino de ${longDate(past.date)} anotado.` })
+  }
+  update({ workout: before })
+  void refresh().catch(() => {})
+}
+
 export function Train({ byId, swap, swapping, go, say }: Props) {
-  const { workout, last, draft } = useStore()
+  const { workout, last, draft, settings } = useStore()
   const [help, setHelp] = useState(false)
+  const [list, setList] = useState(false)
   const [other, setOther] = useState(false)
   useAwake()
   const w = workout!
@@ -42,6 +61,11 @@ export function Train({ byId, swap, swapping, go, say }: Props) {
   const canRepeat = done.length === 0 && !!before && !heavier && kg === before.kg && before.reps.length >= item.sets
   const from = Math.max(1, item.min_reps - 3)
   const step = exercise.step_kg
+  // A lighter set before the first one of each muscle, with 80% of the load (Viveiros 2024).
+  const cold = !w.past && !w.list.some((e) => byId.get(e.exercise_id)!.muscle === exercise.muscle && w.done[e.exercise_id]?.length)
+  const warmKg = kg && Math.floor((kg * 0.8) / step) * step
+  const warmup = cold && before && warmKg && warmKg >= (exercise.equipment === 'barbell' && exercise.compound ? 20 : step) ? warmKg : undefined
+  const lighter = Math.max(step, Math.round(((before?.kg ?? 0) * 0.9) / step) * step)
 
   useEffect(() => {
     setHelp(false)
@@ -57,13 +81,20 @@ export function Train({ byId, swap, swapping, go, say }: Props) {
     const all = { ...w.done, [exercise.id]: sets }
     const open = w.list.flatMap((e, i) => ((all[e.exercise_id]?.length ?? 0) < e.sets ? [i] : []))
     if (!open.length) {
+      silence()
+      if (w.past) {
+        save({ done: all })
+        return go('progresso')
+      }
       const days = draft!.days.length
       saveWorkout({ ...w, done: all, finished: true, restUntil: 0 }, { next: (w.day + 1) % days })
       return go('fim')
     }
     const full = sets.length >= item.sets
     const at = full ? (open.find((i) => i > w.at) ?? open[0]!) : w.at
-    save({ done: all, at, restUntil: Date.now() + REST_SECONDS * 1000 })
+    const restUntil = w.past ? 0 : Date.now() + settings.rest_seconds * 1000
+    save({ done: all, at, restUntil })
+    if (settings.sound) ringAt(restUntil)
   }
 
   function howWasIt(left: number) {
@@ -87,6 +118,7 @@ export function Train({ byId, swap, swapping, go, say }: Props) {
 
   function undo() {
     say(undefined)
+    silence()
     if (done.length) return save({ done: { ...w.done, [exercise.id]: done.slice(0, -1) }, restUntil: 0 })
     if (w.at === 0) return
     const id = w.list[w.at - 1]!.exercise_id
@@ -97,14 +129,21 @@ export function Train({ byId, swap, swapping, go, say }: Props) {
   return (
     <div className="train">
       <header>
-        <button type="button" className="quiet" onClick={() => go('hoje')}>
-          Sair
+        <button type="button" className="quiet" onClick={() => go(w.past ? 'progresso' : 'hoje')}>
+          {w.past ? 'Terminar' : 'Sair'}
         </button>
-        <Rest until={w.restUntil} />
-        <span>
+        {w.past ? <span>{longDate(w.date)}</span> : <Rest workout={w} />}
+        <button type="button" className="quiet count" onClick={() => setList(true)}>
           Exercício {w.at + 1} de {w.list.length}
-        </span>
+        </button>
       </header>
+      <aside>
+        <h2>
+          Treino {letter(w.day)}
+          <small>{KINDS[draft!.days[w.day]?.kind ?? 'full']}</small>
+        </h2>
+        <WorkoutList workout={w} byId={byId} onPick={() => say(undefined)} />
+      </aside>
       <main key={exercise.id} className="enter">
         <h1 tabIndex={-1}>{exercise.name}</h1>
         <p className="sub">
@@ -113,7 +152,23 @@ export function Train({ byId, swap, swapping, go, say }: Props) {
             Como fazer
           </button>
         </p>
-        {help && <About exercise={exercise} />}
+        {help && <About exercise={exercise} item={item} byId={byId} />}
+        {before?.stuck && done.length === 0 && kg === before.kg && (
+          <section className="paper-box">
+            <h2>Faz três treinos nos {br(before.kg)} kg</h2>
+            <p>E sem repetição a mais. Quer mudar alguma coisa? As duas saídas são ideia nossa, sem estudo por trás.</p>
+            <div className="row">
+              {lighter < before.kg && (
+                <button type="button" className="dark" onClick={() => setKg(lighter)}>
+                  Voltar pra {br(lighter)} kg e subir de novo
+                </button>
+              )}
+              <button type="button" className="dark" onClick={() => swap(exercise)}>
+                Trocar o exercício
+              </button>
+            </div>
+          </section>
+        )}
         <ol className="sets">
           {Array.from({ length: Math.max(item.sets, done.length) }, (_, i) => (
             <li key={i} className={i < done.length ? 'done' : i === done.length ? 'now' : undefined}>
@@ -183,6 +238,18 @@ export function Train({ byId, swap, swapping, go, say }: Props) {
                 +
               </button>
             </div>
+            {warmup && (
+              <p className="warmup">
+                <b>Aquece antes:</b> 5 repetições com{' '}
+                <Why
+                  question={`Por que aquecer com ${br(warmup)} kg?`}
+                  answer="Uma série só, com uns 80% da carga, na primeira vez que cada músculo trabalha no dia. Ela não entra na conta das séries."
+                  topics={['warmup']}
+                >
+                  {br(warmup)} kg
+                </Why>
+              </p>
+            )}
             <h2>Quantas na {done.length + 1}ª série?</h2>
             <div className="reps">
               {Array.from({ length: 10 }, (_, i) => from + i).map((reps) => (
@@ -193,9 +260,18 @@ export function Train({ byId, swap, swapping, go, say }: Props) {
             </div>
             <p className="tip-row">
               <span>
-                {heavier && kg > before!.kg
-                  ? `A carga subiu: ${item.min_reps} ou mais já tá ótimo.`
-                  : lastReps !== undefined
+                {heavier && kg > before!.kg ? (
+                  <>
+                    <Why
+                      question="Por que a carga subiu?"
+                      answer={`Da última vez você fez ${before!.reps.join(', ')} com ${br(before!.kg)} kg e fechou o topo da faixa em todas as séries.`}
+                      topics={['load', 'load_limit']}
+                    >
+                      A carga subiu
+                    </Why>
+                    : {item.min_reps} ou mais já tá ótimo.
+                  </>
+                ) : lastReps !== undefined
                     ? 'O amarelo é o que você fez da última vez.'
                     : 'Toca no número e já fica anotado.'}
               </span>
@@ -240,6 +316,11 @@ export function Train({ byId, swap, swapping, go, say }: Props) {
           Errei, voltar
         </button>
       </footer>
+      {list && (
+        <Sheet title={`Treino ${letter(w.day)}`} onClose={() => setList(false)}>
+          <WorkoutList workout={w} byId={byId} onPick={() => setList(false)} />
+        </Sheet>
+      )}
     </div>
   )
 }
@@ -274,8 +355,14 @@ function WeightInput({ value, onType }: { value: string; onType: (kg: number) =>
   )
 }
 
-function Rest({ until }: { until: number }) {
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+
+/** The rest: how much is left, and how long it should be. */
+function Rest({ workout }: { workout: Workout }) {
+  const { settings } = useStore()
+  const until = workout.restUntil
   const [now, setNow] = useState(Date.now)
+  const [open, setOpen] = useState(false)
   const left = Math.ceil((until - now) / 1000)
   useEffect(() => {
     if (until <= Date.now()) return
@@ -288,11 +375,84 @@ function Rest({ until }: { until: number }) {
     setNow(Date.now())
     return () => clearInterval(timer)
   }, [until])
-  if (left <= 0) return null
+
+  function restFor(seconds: number, sound = settings.sound) {
+    const end = left > 0 ? until + (seconds - settings.rest_seconds) * 1000 : 0
+    saveSettings({ rest_seconds: seconds, sound })
+    update({ workout: { ...getStore().workout!, restUntil: end } })
+    if (sound) ringAt(end)
+    else silence()
+  }
+
   return (
-    <span className="rest" role="timer">
-      Descansa {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
-    </span>
+    <>
+      <button type="button" className={left > 0 ? 'rest running' : 'rest'} onClick={() => setOpen(true)}>
+        {left > 0 ? `Descansa ${clock(left)}` : `Descanso ${clock(settings.rest_seconds)}`}
+      </button>
+      {open && (
+        <Sheet title="Descanso entre as séries" onClose={() => setOpen(false)}>
+          <RestPicker seconds={settings.rest_seconds} sound={settings.sound} onPick={restFor} />
+          {left > 0 && (
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                silence()
+                update({ workout: { ...getStore().workout!, restUntil: 0 } })
+                setOpen(false)
+              }}
+            >
+              Pular esse descanso
+            </button>
+          )}
+        </Sheet>
+      )}
+    </>
+  )
+}
+
+export function RestPicker({ seconds, sound, onPick }: { seconds: number; sound: boolean; onPick: (seconds: number, sound: boolean) => void }) {
+  return (
+    <>
+      <div className="hours">
+        {[60, 90, 120, 180].map((option) => (
+          <button key={option} type="button" aria-pressed={option === seconds} onClick={() => onPick(option, sound)}>
+            <b>{clock(option)}</b>
+          </button>
+        ))}
+      </div>
+      <label className="switch">
+        <span>Tocar um som no fim</span>
+        <input type="checkbox" role="switch" checked={sound} onChange={(event) => onPick(seconds, event.target.checked)} />
+      </label>
+      <Studies topics={['rest']} />
+    </>
+  )
+}
+
+/** Everything of this workout, to jump around: beside it on a computer, in a sheet on a phone. */
+function WorkoutList({ workout, byId, onPick }: { workout: Workout; byId: Map<number, Exercise>; onPick: () => void }) {
+  return (
+    <ol className="workout-list">
+      {workout.list.map((item, i) => {
+        const done = workout.done[item.exercise_id]?.length ?? 0
+        return (
+          <li key={item.exercise_id}>
+            <button
+              type="button"
+              aria-current={i === workout.at ? 'step' : undefined}
+              onClick={() => {
+                update({ workout: { ...workout, at: i } })
+                onPick()
+              }}
+            >
+              <b>{byId.get(item.exercise_id)!.name}</b>
+              <small>{done >= item.sets ? 'Feito' : done ? `${done} de ${item.sets} séries` : `${item.sets} séries`}</small>
+            </button>
+          </li>
+        )
+      })}
+    </ol>
   )
 }
 
@@ -318,8 +478,21 @@ function useAwake() {
   }, [])
 }
 
+const kilosLifted = (workout: Workout, byId: Map<number, Exercise>) =>
+  Object.entries(workout.done).reduce((sum, [id, sets]) => {
+    const hands = byId.get(Number(id))!.equipment === 'dumbbell' ? 2 : 1 // the load is of each one
+    return sum + sets.reduce((all, { kg, reps }) => all + kg * reps * hands, 0)
+  }, 0)
+
 export function Finished({ byId, go, say }: { byId: Map<number, Exercise>; go: (to: string) => void; say: (notice?: Notice) => void }) {
-  const { workout, draft, next, last, settings, askedReminder } = useStore()
+  const store = useStore()
+  const { workout, draft, next, last, settings, askedReminder } = store
+  const [landed, setLanded] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setLanded(true), 700) // so the plate of the workout is seen going in
+    return () => clearTimeout(timer)
+  }, [])
+  const plates = dayPlates(store).map((plate) => (plate.key === 'workout' ? { ...plate, on: landed } : plate))
   const done = Object.entries(workout!.done).filter(([, sets]) => sets.length)
   const count = done.reduce((sum, [, sets]) => sum + sets.length, 0)
   const up = done.filter(([id, sets]) => last[Number(id)] && Math.max(...sets.map((s) => s.kg)) > last[Number(id)]!.kg)
@@ -327,11 +500,27 @@ export function Finished({ byId, go, say }: { byId: Map<number, Exercise>; go: (
   return (
     <main className="finished enter">
       <h1 tabIndex={-1}>Treino anotado. Agora consta.</h1>
+      <DayBar plates={plates} lift={landed} />
+      <dl className="stats">
+        <div>
+          <dt>{count === 1 ? 'série' : 'séries'}</dt>
+          <dd>{count}</dd>
+        </div>
+        <div>
+          <dt>quilos levantados</dt>
+          <dd>
+            <CountUp to={Math.round(kilosLifted(workout!, byId))} />
+          </dd>
+        </div>
+        <div>
+          <dt>{up.length === 0 ? (done.length === 1 ? 'exercício' : 'exercícios') : up.length === 1 ? 'carga subiu' : 'cargas subiram'}</dt>
+          <dd>{up.length || done.length}</dd>
+        </div>
+      </dl>
+      {up.length > 0 && <p className="up">Mais peso em {join(up.map(([id]) => byId.get(Number(id))!.name.toLowerCase()))}.</p>}
       <p className="lead">
-        {count} {count === 1 ? 'série' : 'séries'} em {done.length} {done.length === 1 ? 'exercício' : 'exercícios'}. O próximo é o treino {letter(day)},{' '}
-        {KINDS[draft!.days[day]!.kind]}.
+        O próximo é o treino {letter(day)}, {KINDS[draft!.days[day]!.kind]}.
       </p>
-      {up.length > 0 && <p className="up">A carga subiu: {join(up.map(([id]) => byId.get(Number(id))!.name.toLowerCase()))}.</p>}
       {settings.remind_hour === null && !askedReminder ? (
         <AskReminder go={go} say={say} />
       ) : (
@@ -341,4 +530,19 @@ export function Finished({ byId, go, say }: { byId: Map<number, Exercise>; go: (
       )}
     </main>
   )
+}
+
+function CountUp({ to }: { to: number }) {
+  const [shown, setShown] = useState(to)
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const start = performance.now()
+    let request = requestAnimationFrame(function step(now) {
+      const t = Math.min(1, (now - start) / 1100)
+      setShown(Math.round(to * (1 - (1 - t) ** 3)))
+      if (t < 1) request = requestAnimationFrame(step)
+    })
+    return () => cancelAnimationFrame(request)
+  }, [to])
+  return br(shown)
 }

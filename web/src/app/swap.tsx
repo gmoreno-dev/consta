@@ -23,12 +23,12 @@ export function useSwap(byId: Map<number, Exercise>, say: (notice?: Notice) => v
     close()
     setBusy(exercise.id)
     const { draft, workout } = getStore()
-    const { answers, refused, days, cleared } = draft!
+    const { answers, refused, days } = draft!
     const undo = back ?? (() => savePlan(draft!, { workout }))
     try {
       const answer = await api<Answer>('POST', '/plans/swap', { answers, refused, days, exercise_id: exercise.id, ...tap })
       savePlan(
-        { answers: { ...answers, missing_equipment: answer.missing_equipment }, refused: answer.refused, cleared, days: answer.days },
+        { ...draft!, answers: { ...answers, missing_equipment: answer.missing_equipment }, refused: answer.refused, days: answer.days },
         { workout: getStore().workout && inWorkout(getStore().workout!, answer) },
       )
       const name = (id: number) => byId.get(id)!.name.toLowerCase()

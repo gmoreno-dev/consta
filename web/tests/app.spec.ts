@@ -1,17 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { answer, button, deleteAccount, logIn, newEmail, openTab, PASSWORD, saveAccount, saved } from './helpers'
+import { answer, button, checkScreen, deleteAccount, logIn, newEmail, openTab, PASSWORD, saveAccount, saved } from './helpers'
 import { expect, test } from './test'
-
-async function checkScreen(page: Page) {
-  await page.emulateMedia({ reducedMotion: 'reduce' }) // half-faded text has no contrast
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-  const size = page.viewportSize()!
-  for (const width of [320, size.width]) {
-    await page.setViewportSize({ width, height: size.height })
-    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}px wide`).toBeLessThanOrEqual(width)
-  }
-}
 
 /** Taps through the sets until this text shows up. */
 async function trainUntil(page: Page, text: string) {
@@ -32,7 +21,7 @@ test('the plan is 11 taps away, without an account', async ({ page }) => {
   const sent: string[] = []
   page.on('request', (request) => void (request.url().includes('/api/') && sent.push(new URL(request.url()).pathname)))
   expect(await answer(page)).toBe(11)
-  expect(new Set(sent)).toEqual(new Set(['/api/exercises', '/api/plans/preview'])) // nothing gets saved
+  expect(new Set(sent)).toEqual(new Set(['/api/catalog', '/api/plans/preview'])) // nothing gets saved
   await page.reload()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sua ficha tá pronta.')
 })
@@ -104,7 +93,7 @@ test('each exercise says how to do it and shows the study', async ({ page }) => 
   await answer(page)
   await button(page, /^Supino reto/).click()
   await expect(page.locator('.about li')).toHaveCount(3)
-  await expect(page.locator('.about a')).toHaveAttribute('href', /^https:\/\/doi\.org\//)
+  await expect(page.locator('.about a').first()).toHaveAttribute('href', /^https:\/\/doi\.org\//)
   await checkScreen(page)
 })
 
@@ -144,7 +133,7 @@ test.describe('with an account', () => {
     await button(page, '10 kg').or(button(page, 'Só a barra')).first().click()
     await checkScreen(page)
     await button(page, '10 repetições').click() // one tap for a set
-    await expect(page.getByRole('timer')).toContainText('Descansa')
+    await expect(page.locator('.rest')).toContainText('Descansa')
     await button(page, /Sobrava muito/).click()
     await button(page, 'Errei, voltar').click()
     await expect(page.locator('.sets .done')).toHaveCount(0)
@@ -202,13 +191,13 @@ test.describe('with an account', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Faltam quatro anilhas pra fechar a barra')
     await button(page, '2ª garrafa de 500 ml').click()
     await button(page, /pouco tempo/).click()
-    await expect(page.getByText('Exercício 1 de 5')).toBeVisible()
+    await expect(page.getByText('Exercício 1 de 4')).toBeVisible()
     await trainUntil(page, 'Exercício 2 de')
     await button(page, 'Trocar').click()
     await button(page, /Não quero fazer esse/).click()
     await expect(page.getByText(/Sem internet não dá pra trocar agora/)).toBeVisible()
     await page.reload() // even closing it in the middle
-    await expect(page.getByText('Exercício 2 de 5')).toBeVisible()
+    await expect(page.getByText('Exercício 2 de 4')).toBeVisible()
     await trainUntil(page, 'Agora consta.')
     await page.goto('/app#ajustes')
     await button(page, 'Sair').click()
@@ -338,7 +327,7 @@ test.describe('with an account', () => {
     await saveAccount(page)
     await openTab(page, 'Ajustes')
     await button(page, /^Lembretes/).click()
-    await page.getByRole('switch', { name: 'Sono, às 22h' }).check()
+    await page.getByRole('switch', { name: 'Me lembra de dormir' }).check()
     expect((await sent).postDataJSON()).toEqual({ endpoint: 'https://fcm.googleapis.com/teste' })
     await expect(page.getByText('Avisos ligados.')).toBeVisible()
     await button(page, 'Fechar').click()

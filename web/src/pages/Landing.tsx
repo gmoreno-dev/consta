@@ -73,7 +73,7 @@ const STEPS = [
   },
   {
     title: 'As regras fazem a conta',
-    text: 'Séries, proteína e água saem de estudos. Exercício que pega na sua dor já sai da lista.',
+    text: 'Séries, proteína e água saem de estudos, e as refeições sugeridas somam a sua proteína. Exercício que pega na sua dor já sai da lista.',
   },
   {
     title: 'Não tem, ou não quer? Troca',

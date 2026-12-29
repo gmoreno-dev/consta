@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api, mayBeLoggedIn, rememberLogin, type ApiError } from '../api'
-import type { Exercise } from '../app/data'
+import type { Catalog, Exercise } from '../app/data'
 import { Toast, type Notice } from '../app/parts'
 import { Plan } from '../app/Plan'
 import { Progress } from '../app/Progress'
@@ -9,7 +9,7 @@ import { Settings } from '../app/Settings'
 import { getStore, refresh, update, useStore } from '../app/store'
 import { useSwap } from '../app/swap'
 import { Today } from '../app/Today'
-import { Finished, Train } from '../app/Train'
+import { Finished, Train, closePast } from '../app/Train'
 import { Logo } from '../parts/Logo'
 
 const TABS = [
@@ -39,7 +39,7 @@ export default function App() {
   const [ready, setReady] = useState(false)
   const [problem, setProblem] = useState('')
   const [notice, setNotice] = useState<Notice>()
-  const byId = useMemo(() => new Map<number, Exercise>(store.exercises?.map((e) => [e.id, e])), [store.exercises])
+  const byId = useMemo(() => new Map<number, Exercise>(store.catalog?.exercises.map((e) => [e.id, e])), [store.catalog])
   const swap = useSwap(byId, setNotice)
   const first = useRef(true)
 
@@ -50,10 +50,10 @@ export default function App() {
       rememberLogin(true)
       history.replaceState(null, '', '/app')
     }
-    const known = !!getStore().account && !!getStore().draft && !!getStore().exercises
+    const known = !!getStore().account && !!getStore().draft && !!getStore().catalog
     if (known || !mayBeLoggedIn()) setReady(true) // what is in the phone shows up at once
     try {
-      await Promise.all([api<Exercise[]>('GET', '/exercises').then((exercises) => update({ exercises })), refresh()])
+      await Promise.all([api<Catalog>('GET', '/catalog').then((catalog) => update({ catalog })), refresh()])
       setReady(true)
     } catch (error) {
       const { status, message } = error as ApiError
@@ -76,6 +76,10 @@ export default function App() {
     }
   }, [])
 
+  useEffect(() => {
+    if (ready && hash !== 'treino') closePast(byId, setNotice)
+  }, [hash, ready])
+
   // A new screen starts at the top, and screen readers go to its title.
   useEffect(() => {
     if (!ready) return
@@ -85,7 +89,7 @@ export default function App() {
   }, [hash, ready])
 
   const { draft, account, workout } = store
-  if (!ready || (draft && !store.exercises)) {
+  if (!ready || (draft && !store.catalog)) {
     return (
       <div className="app opening-app">
         <Logo height={40} />
@@ -146,7 +150,7 @@ export default function App() {
   if (!account) {
     return (
       <div className="app">
-        <Plan byId={byId} swap={swap.open} swapping={swap.busy} go={go} />
+        <Plan byId={byId} swap={swap.open} swapping={swap.busy} go={go} say={setNotice} />
         {swap.sheet}
         {toast}
       </div>
@@ -167,8 +171,8 @@ export default function App() {
   return (
     <div className="app with-tabs">
       {tab === 'hoje' && <Today byId={byId} go={go} say={setNotice} />}
-      {tab === 'ficha' && <Plan byId={byId} swap={swap.open} swapping={swap.busy} go={go} />}
-      {tab === 'progresso' && <Progress byId={byId} />}
+      {tab === 'ficha' && <Plan byId={byId} swap={swap.open} swapping={swap.busy} go={go} say={setNotice} />}
+      {tab === 'progresso' && <Progress byId={byId} go={go} say={setNotice} />}
       {tab === 'ajustes' && <Settings byId={byId} go={go} say={setNotice} />}
       {tab === 'fim' && <Finished byId={byId} go={go} say={setNotice} />}
       <nav aria-label="App">

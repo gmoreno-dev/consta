@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError } from '../api'
-import { HABITS, type Habit } from './data'
+import { SLOTS, type Habit, type Slot } from './data'
 import { Sheet, type Notice } from './parts'
 import { getStore, send, update, useStore, type Settings } from './store'
 
-/** Same hours as in the server, which is who sends them. */
-const HABIT_HOURS: Record<Habit, number> = { water: 10, protein: 13, sleep: 22 }
 const HOURS = [
   [7, 'Manhã'],
   [12, 'Almoço'],
@@ -133,58 +131,82 @@ export function NotifyCard({ say }: { say: (notice?: Notice) => void }) {
   )
 }
 
-/** The reminders, in the settings. */
+/** The hours of the day and which ones should call the person. */
 export function ReminderSheet({ onClose, say }: { onClose: () => void; say: (notice?: Notice) => void }) {
   const { settings } = useStore()
   const { on, sheet } = useTurnOn(say)
   if (sheet) return sheet
+  const { hours, hidden, remind, remind_hour } = settings
 
   function change(now: Partial<Settings>) {
     const before = asksSomething(settings)
     saveSettings(now)
     if (!before && asksSomething({ ...settings, ...now })) void on('Avisos ligados.')
   }
+  const calls = (habit: Habit, text: string) =>
+    !hidden.includes(habit) && (
+      <label className="switch">
+        <span>{text}</span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={remind.includes(habit)}
+          onChange={(event) => change({ remind: event.target.checked ? [...remind, habit] : remind.filter((h) => h !== habit) })}
+        />
+      </label>
+    )
   return (
-    <Sheet title="Que horas te chamo?" onClose={onClose}>
+    <Sheet title="As horas do seu dia" onClose={onClose}>
+      <h3>Treino</h3>
       <div className="hours">
         {HOURS.map(([hour, name]) => (
-          <button key={hour} type="button" aria-pressed={settings.remind_hour === hour} onClick={() => change({ remind_hour: hour })}>
+          <button key={hour} type="button" aria-pressed={remind_hour === hour} onClick={() => change({ remind_hour: hour })}>
             <b>{hour}h</b>
             <small>{name}</small>
           </button>
         ))}
       </div>
-      <label className="pick">
-        Outra hora pro treino
-        <select
-          value={settings.remind_hour ?? ''}
-          onChange={(event) => change({ remind_hour: event.target.value === '' ? null : Number(event.target.value) })}
-        >
-          <option value="">Não me chama</option>
-          {Array.from({ length: 24 }, (_, hour) => (
-            <option key={hour} value={hour}>
-              {hour}h
-            </option>
+      <Hour label="Outra hora pro treino" value={remind_hour} none="Não me chama" onPick={(hour) => change({ remind_hour: hour })} />
+      {!hidden.includes('protein') && (
+        <>
+          <h3>Refeições</h3>
+          {(Object.entries(SLOTS) as [Slot, string][]).map(([slot, name]) => (
+            <Hour key={slot} label={name} value={hours[slot]} onPick={(hour) => saveSettings({ hours: { ...hours, [slot]: hour! } })} />
           ))}
-        </select>
-      </label>
-      {(Object.keys(HABIT_HOURS) as Habit[])
-        .filter((habit) => !settings.hidden.includes(habit))
-        .map((habit) => (
-          <label key={habit} className="switch">
-            <span>
-              {HABITS[habit]}, às {HABIT_HOURS[habit]}h
-            </span>
-            <input
-              type="checkbox"
-              role="switch"
-              checked={settings.remind.includes(habit)}
-              onChange={(event) =>
-                change({ remind: event.target.checked ? [...settings.remind, habit] : settings.remind.filter((h) => h !== habit) })
-              }
-            />
-          </label>
-        ))}
+          {calls('protein', 'Me lembra de comer')}
+        </>
+      )}
+      {!hidden.includes('sleep') && (
+        <>
+          <h3>Sono</h3>
+          <Hour label="Hora de ir desligando" value={hours.sleep} onPick={(hour) => saveSettings({ hours: { ...hours, sleep: hour! } })} />
+          {calls('sleep', 'Me lembra de dormir')}
+        </>
+      )}
+      {!hidden.includes('water') && (
+        <>
+          <h3>Água</h3>
+          {calls('water', 'Me lembra às 10h')}
+        </>
+      )}
     </Sheet>
+  )
+}
+
+type HourProps = { label: string; value: number | null; none?: string; onPick: (hour: number | null) => void }
+
+function Hour({ label, value, none, onPick }: HourProps) {
+  return (
+    <label className="pick">
+      {label}
+      <select value={value ?? ''} onChange={(event) => onPick(event.target.value === '' ? null : Number(event.target.value))}>
+        {none && <option value="">{none}</option>}
+        {Array.from({ length: 24 }, (_, hour) => (
+          <option key={hour} value={hour}>
+            {hour}h
+          </option>
+        ))}
+      </select>
+    </label>
   )
 }

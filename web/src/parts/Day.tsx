@@ -3,7 +3,7 @@ import { Plate } from './Plate'
 
 const DAY = [
   { time: '10:00', title: 'Água', text: 'Já tomou a primeira garrafa? Marca lá.' },
-  { time: '13:00', title: 'Proteína', text: 'Almoçou? Anota a proteína em um toque.' },
+  { time: '12:00', title: 'Almoço', text: 'Arroz, feijão e frango. Comeu? Marca com um toque.' },
   { time: '18:00', title: 'Hora do treino', text: 'Hoje é o treino A: peito e tríceps.' },
   { time: '22:00', title: 'Sono', text: 'Hora de ir desligando. 7 horas ou mais já conta.' },
 ]
@@ -30,7 +30,7 @@ export function Day() {
     <section id="lembretes" className="wrap day">
       <div className="day-text">
         <h2>Você treina. Ela lembra do resto.</h2>
-        <p>Você diz a hora do treino e o aviso chega no celular. Água, proteína e sono, só se você quiser.</p>
+        <p>Você diz a hora do treino e o aviso chega no celular. Água, refeições e sono, só se você quiser.</p>
         <ol ref={list}>
           {DAY.map((item, i) => (
             <li key={item.time} className={i === now ? 'now' : undefined}>
