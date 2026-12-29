@@ -308,12 +308,12 @@ test('without internet the meals and the past days wait for it', async ({ page, 
   }).toPass()
 
   // What came another day may miss something, so it must not write over the server.
-  await context.setOffline(true)
-  await page.evaluate(() => {
-    const kept = JSON.parse(localStorage.getItem('consta.app')!)
-    localStorage.setItem('consta.app', JSON.stringify({ ...kept, history: { ...kept.history, asOf: '2026-01-01' } }))
-    location.reload() // in the same breath, before the page writes its own copy again
+  await page.addInitScript(() => {
+    const kept = JSON.parse(localStorage.getItem('consta.app') ?? 'null')
+    if (kept?.history) localStorage.setItem('consta.app', JSON.stringify({ ...kept, history: { ...kept.history, asOf: '2026-01-01' } }))
   })
+  await context.setOffline(true)
+  await page.reload()
   await expect(page.getByText('Pra anotar um dia que passou, precisa de internet.')).toBeVisible()
   await expect(page.locator('.week button').nth(5)).toBeDisabled()
   await context.setOffline(false)
