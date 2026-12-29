@@ -13,6 +13,8 @@ export default function Login() {
   const [tried, setTried] = useState(false)
   const [sending, setSending] = useState(false)
   const [problem, setProblem] = useState('')
+  const [refused, setRefused] = useState(0)
+  const [done, setDone] = useState(false)
 
   useEffect(() => {
     if (!mayBeLoggedIn()) return
@@ -25,16 +27,19 @@ export default function Login() {
     event.preventDefault()
     const now = read()
     setTried(true)
-    if (sending || focusFirst(form.current!, check(now))) return
+    if (sending) return
+    if (focusFirst(form.current!, check(now))) return setRefused(refused + 1)
     setSending(true)
     setProblem('')
     try {
       await api<Account>('POST', '/sessions', { email: now.email, password: now.password })
       rememberLogin(true)
-      location.assign('/conta')
+      setDone(true)
+      setTimeout(() => location.assign('/conta'), 450) // long enough to see the bar go up
     } catch (error) {
       setProblem((error as ApiError).message)
       setSending(false)
+      setRefused(refused + 1)
     }
   }
 
@@ -45,7 +50,7 @@ export default function Login() {
   ]
 
   return (
-    <AuthPage plates={plates} phrase="Quem volta, consta.">
+    <AuthPage plates={plates} refused={refused} done={done} phrase="Quem volta, consta.">
       <h1>Entre na sua conta</h1>
       <p className="lead">Bora ver o que consta pra hoje.</p>
       <form ref={form} method="post" noValidate onInput={read} onSubmit={submit}>

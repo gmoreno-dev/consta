@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
+import type { Page } from '@playwright/test'
 import { expect, test } from './test'
 
 const PAGES = ['/', '/entrar', '/cadastro', '/termos']
@@ -50,7 +51,8 @@ test('the sample explains each number without moving the page', async ({ page })
   await page.goto('/')
   const note = page.locator('.note')
   await page.evaluate(() => document.fonts.ready)
-  const height = (await note.boundingBox())!.height
+  const heightOf = () => note.evaluate((element: HTMLElement) => element.offsetHeight) // before any transform
+  const height = await heightOf()
   for (const [name, question] of [
     ['Crucifixo na polia', 'Por que peito de novo na quinta?'],
     ['Proteína', 'Por que 112 g?'],
@@ -62,13 +64,84 @@ test('the sample explains each number without moving the page', async ({ page })
     await expect(row).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByRole('heading', { name: question })).toBeVisible()
     await expect(note.getByRole('heading')).toHaveCount(1) // the other notes stay out of the way of screen readers
-    expect((await note.boundingBox())!.height).toBe(height)
+    expect(await heightOf()).toBe(height)
   }
+})
+
+/** Scrolls until this share of the chapter has gone past the top of the screen. */
+async function scrollTo(page: Page, chapter: number, share: number) {
+  await page.locator('[data-chapter]').nth(chapter).evaluate((element, share) => {
+    const { top, height } = element.getBoundingClientRect()
+    scrollBy({ top: top + height * share, behavior: 'instant' })
+  }, share)
+}
+
+test.describe('with 3D', () => {
+  test.use({ threeD: true })
+
+  test('each plate turns around and shows its study', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('.story')).toHaveClass(/live/)
+    for (const [chapter, study] of [
+      [1, 'Diretriz de treino de força do ACSM, 2026'],
+      [4, 'Consenso da AASM e da SRS, 2015'],
+    ] as const) {
+      await scrollTo(page, chapter, 0.05)
+      const section = page.locator('[data-chapter]').nth(chapter)
+      await expect(section).toHaveClass(/here/)
+      await expect(section).not.toHaveClass(/turned/)
+      await scrollTo(page, chapter, 0.35)
+      await expect(section).toHaveClass(/here turned/)
+      await expect(section.getByRole('link', { name: study })).toBeInViewport()
+    }
+  })
+
+  test('the plates of the form', async ({ page }) => {
+    await page.goto('/entrar')
+    await expect(page.locator('aside')).toHaveClass('live')
+    await page.getByLabel('E-mail').fill('teste@consta.app')
+    await expect(page.locator('aside')).toHaveAttribute('data-plates', '1')
+  })
+})
+
+test('a device without 3D gets a picture instead', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.stage img')).toBeVisible()
+  await page.goto('/entrar')
+  await page.getByLabel('E-mail').fill('teste@consta.app')
+  await expect(page.locator('aside .plate.on')).toHaveCount(1)
+})
+
+test('the phone goes through the day', async ({ page }) => {
+  await page.goto('/')
+  const items = page.locator('.day li')
+  for (const [i, time] of ['7:00', '12:30', '18:00', '23:00'].entries()) {
+    await items.nth(i).evaluate((item) => {
+      const line = innerHeight * (innerWidth < 900 ? 0.72 : 0.5)
+      const { top, height } = item.getBoundingClientRect()
+      scrollBy({ top: top + height / 2 - line, behavior: 'instant' })
+    })
+    await expect(items.nth(i)).toHaveClass('now')
+    await expect(page.locator('.clock span:not([class])')).toHaveText(time)
+    await expect(page.locator('.notice.arrived')).toHaveCount(i + 1)
+  }
+})
+
+test.describe('for people who asked for less movement', () => {
+  test.use({ threeD: true, contextOptions: { reducedMotion: 'reduce' } })
+
+  test('nothing slides, and everything still works', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('.story')).toHaveClass(/live/)
+    await scrollTo(page, 2, 0.35)
+    await expect(page.locator('[data-chapter]').nth(2)).toHaveClass(/here turned/)
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
+  })
 })
 
 test('the barbell is loaded right', async ({ page }) => {
   await page.goto('/')
-  const side = page.locator('.loader-bar p')
+  const side = page.locator('.summary')
   const slider = page.getByRole('slider')
   await expect(side).toHaveText('De cada lado: 25, 5, 2,5 e 1,25 kg.')
   await page.getByRole('button', { name: 'Pôr 2,5 kg' }).click()

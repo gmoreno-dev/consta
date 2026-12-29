@@ -16,12 +16,15 @@ export default function SignUp() {
   const [tried, setTried] = useState(false)
   const [sending, setSending] = useState(false)
   const [problem, setProblem] = useState('')
+  const [refused, setRefused] = useState(0)
+  const [done, setDone] = useState(false)
 
   async function submit(event: FormEvent) {
     event.preventDefault()
     const now = read()
     setTried(true)
-    if (sending || focusFirst(form.current!, check(now))) return
+    if (sending) return
+    if (focusFirst(form.current!, check(now))) return setRefused(refused + 1)
     setSending(true)
     setProblem('')
     try {
@@ -33,10 +36,12 @@ export default function SignUp() {
         consent: true, // both boxes are checked, or it would not get here
       })
       rememberLogin(true)
-      location.assign('/conta')
+      setDone(true)
+      setTimeout(() => location.assign('/conta'), 450) // long enough to see the bar go up
     } catch (error) {
       setProblem((error as ApiError).message)
       setSending(false)
+      setRefused(refused + 1)
     }
   }
 
@@ -50,7 +55,7 @@ export default function SignUp() {
   ]
 
   return (
-    <AuthPage plates={plates} phrase="Todo mundo começa com a barra vazia.">
+    <AuthPage plates={plates} refused={refused} done={done} phrase="Todo mundo começa com a barra vazia.">
       <h1>Crie sua conta</h1>
       <p className="lead">Depois vêm sete perguntas e a sua ficha sai.</p>
       <form ref={form} method="post" noValidate onInput={read} onSubmit={submit}>

@@ -46,6 +46,7 @@ O GitHub roda tudo a cada envio, com Chrome no PC, Chrome no celular e o motor d
 | `api/db` | O banco, em SQL. Cada arquivo roda uma vez, em ordem de nome |
 | `api/tests` | Os testes |
 | `web` | O site em React. Cada página é um HTML próprio, montado no build, e abre antes do JavaScript |
+| `web/src/scene` | A barra em 3D, desenhada em código com three.js. Carrega depois do texto, baixa a qualidade sozinha em aparelho fraco e vira uma imagem onde não tem 3D |
 
 ## Etapas
 

@@ -35,7 +35,7 @@ test.describe('with an account', () => {
   test('from sign-up to deleting everything', async ({ page }) => {
     const email = newEmail()
     await fill(page, email)
-    await expect(page.locator('.plate.on')).toHaveCount(4)
+    await expect(page.locator('aside')).toHaveAttribute('data-plates', '4')
     await create(page)
 
     await page.waitForURL('/conta')
@@ -160,7 +160,7 @@ test('what was filled before the page woke up is not lost', async ({ page }) => 
   await page.getByLabel('E-mail').fill('cedo@consta.app') // as a password manager does
   await page.getByLabel('Senha', { exact: true }).fill(PASSWORD)
   wake()
-  await expect(page.locator('.plate.on')).toHaveCount(2)
+  await expect(page.locator('aside')).toHaveAttribute('data-plates', '2')
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page.getByRole('alert')).toContainText('cedo@consta.app')
 })
