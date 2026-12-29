@@ -26,11 +26,13 @@ A base de tudo é a diretriz de 2026 do ACSM, o colégio americano de medicina d
 - Pra força, os exercícios compostos ficam em 4 a 6 repetições, que é onde cabe uma carga de 80% ou mais.
 - Com menos de 5 séries no dia, o músculo tem um exercício só. Com 5 ou mais, tem dois, de movimentos diferentes, com metade das séries pra cada. Quais entram primeiro sai da [pesquisa sobre exercícios](exercicios-e-fontes.md). Na ficha de força, os compostos vêm antes de tudo.
 - Quem escolhe até 3 músculos de foco ganha séries extras neles. A conta também está lá.
+- Dia de treino ou de descanso: com 4 vezes por semana, o app conta segunda, terça, quinta e sexta. Quem está atrás dessa conta continua sendo chamado até alcançar, e quem está em dia vê "Hoje é descanso", com o próximo treino liberado do mesmo jeito.
+- "Tô com pouco tempo" deixa um exercício por músculo, só naquele dia.
 - Treino em casa sem nenhum equipamento ficou fora da v1: sem peso, não dá pra treinar costas e bíceps direito.
 
 ### 2. Primeira carga
 
-**No app:** o primeiro treino começa sem número. A pessoa escolhe um peso leve, faz a série e responde "quantas ainda dava pra fazer?". A meta é sobrar de 2 a 3. Sobrou 0 ou 1, a próxima série desce. Sobrou 4 ou mais, sobe. O tamanho do ajuste é rascunho.
+**No app:** o primeiro treino começa sem número. A pessoa escolhe um peso leve, faz a série e diz como foi: "sobrava muito" (4 ou mais), "no ponto" (2 ou 3) ou "quase não saiu" (0 ou 1). No ponto, a carga fica e a pergunta não volta. Nos outros dois, a próxima série sobe ou desce uns 10%. Esse tamanho é rascunho.
 
 **O que sustenta:** ir até a falha não aumenta o ganho. A diretriz cita 2 a 3 repetições de sobra como esforço suficiente, mas avisa que não há prova pra cravar o número exato ([Currier 2026](https://doi.org/10.1249/mss.0000000000003897)). Escolher a sobra e ajustar o peso até chegar nela é o uso mais comum nos estudos ([Bastos 2024](https://doi.org/10.1177/00315125241241785)).
 
@@ -74,11 +76,11 @@ A base de tudo é a diretriz de 2026 do ACSM, o colégio americano de medicina d
 
 ### 6. Triagem antes da ficha
 
-**No app:** sete perguntas de sim ou não, mais uma sobre gravidez, antes de montar a ficha. Respondeu sim em alguma, a ficha só sai depois de confirmar que um médico liberou. A partir de 70 anos, pede a liberação de qualquer jeito.
+**No app:** sete perguntas de sim ou não, mais uma sobre gravidez, numa lista só, com o botão "Nenhum desses". Marcou alguma, a ficha aparece, mas o treino só abre depois de confirmar que um médico liberou. A partir de 70 anos, pede a liberação de qualquer jeito.
 
 **O que sustenta:** a lei paulista usa o PAR-Q dos 15 aos 69 anos e pede atestado médico a partir dos 70. As sete perguntas cobrem problema no coração, dor no peito ao se exercitar, dor no peito no último mês, tontura ou desmaio, osso ou articulação, remédio de pressão ou coração e qualquer outro motivo ([Lei 16.724/2018](https://www.al.sp.gov.br/repositorio/legislacao/lei/2018/lei-16724-22.05.2018.html)). O PAR-Q+ de 2025 também manda gestantes falarem com um profissional ([PAR-Q+](https://vancouver.ca/files/cov/parq-plus.pdf)).
 
-**Onde somos mais rígidos que a lei:** nela, quem responde sim assina um termo e pode treinar. Aqui a ficha espera a liberação. A lei fala de academias, então ela é referência, não obrigação confirmada pra um site.
+**Onde somos mais rígidos que a lei:** nela, quem responde sim assina um termo e pode treinar. Aqui o treino espera a liberação. A lei fala de academias, então ela é referência, não obrigação confirmada pra um site.
 
 **Falta:** o PAR-Q+ tem dono e pode exigir autorização. Melhor partir do texto publicado na lei e confirmar antes de lançar.
 
@@ -100,7 +102,7 @@ A base de tudo é a diretriz de 2026 do ACSM, o colégio americano de medicina d
 
 ### 9. Lembretes
 
-**No app:** a pessoa marca os dias e horários, o aviso chega 30 minutos antes do treino, com o nome dela e o treino do dia. Quem faltou recebe um convite pra voltar em vez de bronca. O primeiro ciclo dura 8 semanas.
+**No app:** depois do primeiro treino vem uma pergunta só, "que horas você costuma treinar?". O aviso chega nessa hora, só em dia de treino e com o treino da vez. Quem faltou recebe o mesmo convite no dia seguinte, sem bronca. Água (10h), proteína (13h) e sono (22h) ficam desligados até a pessoa ligar. Esses horários são rascunho.
 
 **O que sustenta:** num teste com 61.293 alunos de academia, planejar, receber mensagem 30 minutos antes e ganhar um incentivo de centavos aumentou as visitas em 9%. O melhor resultado, 27%, veio de um bônus pra quem voltava depois de faltar, e os autores avisam que os campeões costumam sair inflados. Só 8% dos programas ainda tinham efeito nas quatro semanas seguintes ([Milkman 2021](https://doi.org/10.1038/s41586-021-04128-4)). Entre apps de atividade física, os que mandam mensagem e personalizam funcionam melhor ([Laranjo 2020](https://doi.org/10.1136/bjsports-2020-102892), não li inteiro). Hábito de saúde leva uns 2 a 5 meses, não 21 dias ([Singh 2024](https://doi.org/10.3390/healthcare12232488)).
 
@@ -110,7 +112,7 @@ A base de tudo é a diretriz de 2026 do ACSM, o colégio americano de medicina d
 
 ### 10. O que a IA pode fazer
 
-**No app:** ela escolhe exercícios de uma lista fechada. Séries, repetições, frequência, progressão e metas saem do código.
+**No app:** ela só escolhe o substituto numa troca, dentro de uma lista fechada. A ficha, as séries, as repetições, a progressão e as metas saem do código.
 
 **O que sustenta:** uma revisão de 52 trabalhos sobre fichas feitas por IA achou sempre os mesmos pontos fracos: dose, progressão, individualização e segurança. Ela conclui que essas fichas precisam de um profissional revisando ([Wu 2026](https://doi.org/10.52082/jssm.2026.1078), não li inteiro). São justamente as partes que a gente deixa no código.
 
@@ -135,11 +137,12 @@ Nenhum destes eu li, são indicação de onde buscar base. Só o primeiro teve a
 - **How to Change**, Katy Milkman, 2021. Ela lidera o teste com 61 mil alunos citado nos lembretes.
 - **Good Habits, Bad Habits**, Wendy Wood, 2019. Sobre como hábito se forma.
 
-Pros atalhos de comida, a fonte é a tabela TACO, da Unicamp. Em 2026 alguém publicou os dados dela organizados e com uma API pronta ([Zenodo](https://doi.org/10.5281/zenodo.22145839)). Não testei, então vale comparar alguns alimentos com a tabela original antes de usar.
+Os atalhos de comida saem da tabela TACO, da Unicamp, arredondados: filé de 100 g de frango ou carne (30 g de proteína), 2 ovos cozidos (13), uma concha de feijão (7) e um copo de leite de 200 ml (6). O whey (24) é o que costuma vir no rótulo. Conferi esses valores em sites que citam a TACO, não na tabela original.
 
 ## O que continua sem fonte
 
 - O limite de dor e as trocas de exercício pra cada região. Precisa de um fisioterapeuta ou profissional de educação física.
 - O tamanho do ajuste na primeira carga.
+- O passo a passo de como fazer cada exercício. É a técnica comum, escrita em palavras simples. Um profissional de educação física precisa revisar antes de abrir pro público.
 - A margem de 0,2 g por quilo pra fechar a proteína.
 - O descanso de 2 minutos da tela de treino. A diretriz diz que faltam dados pra músculo e que não mudou a força.
