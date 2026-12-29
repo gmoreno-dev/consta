@@ -22,8 +22,10 @@ export const test = base.extend<{ quiet: void; threeD: boolean }>({
         if (!error.message.startsWith('Transition was aborted')) errors.push(error.message)
       })
       page.on('console', (message) => {
-        // A refused login is a normal answer, and the browser always logs it.
-        if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) errors.push(message.text())
+        const text = message.text()
+        // A refused login is a normal answer, and the browser always logs it. And Safari complains about what only Chrome uses.
+        const normal = text.startsWith('Failed to load resource') || text.includes('"interactive-widget" not recognized')
+        if (message.type() === 'error' && !normal) errors.push(text)
       })
       await use()
       if (errors.length) throw new Error(`console:\n${errors.join('\n')}`)

@@ -15,6 +15,7 @@ export default defineConfig({
     {
       command: 'python -m uvicorn app.main:app --port 8000',
       cwd: '../api',
+      env: { SITE_URL: 'http://localhost:4173' },
       url: 'http://localhost:8000/health',
       reuseExistingServer: !process.env.CI,
     },
