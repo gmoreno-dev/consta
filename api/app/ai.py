@@ -10,8 +10,8 @@ import httpx2
 MODEL = "openai/gpt-oss-120b"
 RULES = """Você escolhe o substituto de um exercício que a academia da pessoa não tem.
 Escolha um id da lista "opcoes". Siga esta ordem:
-1. Prefira o mesmo movimento, ou o mais parecido, na mesma posição do corpo. O campo "sobre" ajuda a decidir.
-2. No empate, prefira a melhor nota: venceu, empatou, cresceu, sem estudo. Se o objetivo for força, prefira o que \
+1. Se alguma opção tem "mesmo_movimento" verdadeiro, escolha entre elas. Entre elas, prefira a mesma posição do corpo.
+2. Depois disso, escolha a melhor nota, nesta ordem: venceu, empatou, cresceu, sem estudo. Se o objetivo for força, prefira o que \
 aceita mais carga.
 Em "motivo", escreva uma frase curta, simples e informal, em português do Brasil, dizendo o que ele tem de parecido com o \
 exercício que falta. Comece com letra maiúscula e termine com ponto. Escreva halter, não haltere. Nenhuma palavra em inglês. \
@@ -44,7 +44,16 @@ def question(missing: dict, options: list[dict], goal: str) -> str:
         {
             "falta": show(missing),
             "objetivo": goals[goal],
-            "opcoes": [{"id": e["id"], **show(e), "nota": grades[e["grade"]], "sobre": e["why"]} for e in options],
+            "opcoes": [
+                {
+                    "id": e["id"],
+                    **show(e),
+                    "mesmo_movimento": e["movement"] == missing["movement"],
+                    "nota": grades[e["grade"]],
+                    "sobre": e["why"],
+                }
+                for e in options
+            ],
         },
         ensure_ascii=False,
     )
