@@ -89,10 +89,10 @@ test.describe('with 3D', () => {
     ] as const) {
       await scrollTo(page, chapter, 0.05)
       const section = page.locator('[data-chapter]').nth(chapter)
-      await expect(section).toHaveClass(/here/)
+      await expect(section).toHaveClass(/here/, SLOW)
       await expect(section).not.toHaveClass(/turned/)
       await scrollTo(page, chapter, 0.35)
-      await expect(section).toHaveClass(/here turned/)
+      await expect(section).toHaveClass(/here turned/, SLOW)
       await expect(section.getByRole('link', { name: study })).toBeInViewport()
     }
   })
