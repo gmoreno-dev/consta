@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Plate } from './Plate'
 
 const DAY = [
-  { time: '7:00', title: 'Água', text: 'Primeiro copo do dia, antes do café.' },
-  { time: '12:30', title: 'Almoço', text: 'Faltam 80 g de proteína até a noite.' },
-  { time: '18:00', title: 'Treino', text: 'Peito e tríceps. Ainda não consta nada hoje.' },
-  { time: '23:00', title: 'Sono', text: 'Hora de dormir. Amanhã tem costas.' },
+  { time: '10:00', title: 'Água', text: 'Já tomou a primeira garrafa? Marca lá.' },
+  { time: '13:00', title: 'Proteína', text: 'Almoçou? Anota a proteína em um toque.' },
+  { time: '18:00', title: 'Hora do treino', text: 'Hoje é o treino A: peito e tríceps.' },
+  { time: '22:00', title: 'Sono', text: 'Hora de ir desligando. 7 horas ou mais já conta.' },
 ]
 
 /** A phone that goes through the day while the list next to it scrolls. */
@@ -30,7 +30,7 @@ export function Day() {
     <section id="lembretes" className="wrap day">
       <div className="day-text">
         <h2>Você treina. Ela lembra do resto.</h2>
-        <p>Os avisos chegam no celular, nos horários que você escolher.</p>
+        <p>Você diz a hora do treino e o aviso chega no celular. Água, proteína e sono, só se você quiser.</p>
         <ol ref={list}>
           {DAY.map((item, i) => (
             <li key={item.time} className={i === now ? 'now' : undefined}>

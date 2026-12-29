@@ -12,7 +12,7 @@ export default defineConfig({
   appType: 'mpa',
   build: {
     assetsInlineLimit: 0, // the security policy blocks data: URLs
-    rolldownOptions: { input: ['index.html', 'entrar.html', 'cadastro.html', 'termos.html', 'conta.html'] },
+    rolldownOptions: { input: ['index.html', 'entrar.html', 'cadastro.html', 'termos.html', 'senha.html', 'app.html'] },
   },
   server: { proxy },
   // The tests run here, so the real security headers get tested too.

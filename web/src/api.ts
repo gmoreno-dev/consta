@@ -1,5 +1,3 @@
-export type Account = { name: string; email: string }
-
 /** Its message is written for the person and can go straight to the screen. */
 export class ApiError extends Error {
   status: number

@@ -19,7 +19,7 @@ export const test = base.extend<{ quiet: void; threeD: boolean }>({
       const errors: string[] = []
       page.on('pageerror', (error) => {
         // The browser gives up on the fade between two pages when the second one leaves right away. Nothing breaks.
-        if (!error.message.includes('ViewTransition opt-in disabled')) errors.push(error.message)
+        if (!error.message.startsWith('Transition was aborted')) errors.push(error.message)
       })
       page.on('console', (message) => {
         // A refused login is a normal answer, and the browser always logs it.

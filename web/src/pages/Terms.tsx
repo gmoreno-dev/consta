@@ -30,25 +30,32 @@ export default function Terms() {
 
         <h2>Quais dados a Consta guarda</h2>
         <ul>
-          <li>Da conta: nome, e-mail, fuso horário e a senha embaralhada, que nem a gente consegue ler.</li>
           <li>
-            Da ficha: objetivo, músculos de foco, experiência, local, exercícios que sua academia não tem, dias de treino, sexo, se
-            você quiser dizer, nascimento, peso e onde dói.
+            Da conta: e-mail, fuso horário e a senha embaralhada, que nem a gente consegue ler. Quem entra com o Google não tem senha
+            aqui: ele só conta pra gente seu e-mail e um número que identifica sua conta.
+          </li>
+          <li>
+            Da ficha: objetivo, músculos de foco, experiência, local, exercícios que sua academia não tem ou que você não quer,
+            treinos por semana, sexo, se você quiser dizer, idade, peso e onde dói.
           </li>
           <li>Da triagem: só se você precisa ou não da liberação de um médico. O que você respondeu em cada pergunta não fica guardado.</li>
           <li>Do dia a dia: treinos, cargas, proteína, água e sono que você anotar.</li>
+          <li>Dos lembretes, se você ligar: a hora e o endereço que o navegador cria pra entregar o aviso no seu aparelho.</li>
         </ul>
+        <p>
+          Antes de criar a conta, suas respostas e sua ficha ficam só no seu aparelho. Elas passam pelo servidor pra ficha ser
+          calculada, e ele não guarda nada.
+        </p>
 
         <h2>Pra que eles servem</h2>
         <p>
-          Só pra montar sua ficha, sugerir cargas e mostrar seu progresso. Dado de saúde só é usado porque você autorizou no
-          cadastro. A Consta não vende dados, não mostra anúncio e não usa rastreador.
+          Só pra montar sua ficha, sugerir cargas e mostrar seu progresso. Dado de saúde só é usado porque você autorizou. A Consta não vende dados, não mostra anúncio e não usa rastreador.
         </p>
 
         <h2>O que vai pra inteligência artificial</h2>
         <p>
-          Quando você pede uma sugestão de troca, a Consta manda pra Groq, uma empresa de IA dos Estados Unidos, o nome do
-          exercício que falta, seu objetivo e a lista dos exercícios que podem entrar no lugar. Seu nome, e-mail, idade, peso e
+          Quando você troca um exercício, a Consta manda pra Groq, uma empresa de IA dos Estados Unidos, o nome do
+          exercício que sai, seu objetivo e a lista dos exercícios que podem entrar no lugar. Seu nome, e-mail, idade, peso e
           onde dói não vão junto. A Groq diz que não guarda essas perguntas, a não ser por até 30 dias pra investigar falha ou
           abuso.
         </p>
@@ -56,18 +63,20 @@ export default function Terms() {
         <h2>Onde eles ficam</h2>
         <p>
           Num banco de dados da Neon, nos Estados Unidos. O site e o servidor também usam empresas de fora do Brasil, a Vercel e
-          a Render, que registram acessos, como o endereço de IP, pra manter tudo no ar.
+          a Render, que registram acessos, como o endereço de IP, pra manter tudo no ar. O e-mail de trocar a senha sai pela Resend, e
+          os lembretes chegam pela empresa do seu navegador: Google, Apple, Mozilla ou Microsoft. Pra ela o aviso vai vazio, sem o
+          texto.
         </p>
 
-        <h2>Cookie</h2>
+        <h2>O que fica no seu aparelho</h2>
         <p>
-          Tem um só, o que mantém você logado por até 30 dias. O navegador também guarda uma marcação de que você já entrou, sem
-          nenhum dado seu. Os dois somem quando você sai.
+          Um cookie mantém você logado por até 30 dias, e outro dura os minutos de entrar com o Google. O navegador também guarda uma
+          cópia da sua ficha e do que você anotou, pra Consta abrir na hora e funcionar sem internet. Tudo some quando você sai.
         </p>
 
         <h2>Seus direitos</h2>
         <p>
-          Em <a href="/conta">Sua conta</a> você baixa tudo que a Consta sabe de você e apaga a conta na hora. Apagar também
+          Em <a href="/app#ajustes">Ajustes</a> você baixa tudo que a Consta sabe de você e apaga a conta na hora. Apagar também
           cancela a autorização de uso dos seus dados de saúde. O banco mantém um histórico curto pra recuperar falhas, e ele some
           sozinho.
         </p>

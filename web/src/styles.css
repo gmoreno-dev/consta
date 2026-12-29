@@ -1186,7 +1186,6 @@ h1 .mark {
   margin-block: auto;
 }
 .auth h1,
-.account h1,
 .terms h1 {
   font-size: clamp(40px, 4.2vw, 54px);
   line-height: 1;
@@ -1211,7 +1210,6 @@ h1 .mark {
   font-size: 17px;
 }
 .other a,
-.check a,
 .account a,
 .terms a {
   color: var(--yellow);
@@ -1279,26 +1277,23 @@ h1 .mark {
 .field input[aria-invalid] {
   border-color: var(--error);
 }
-.check label {
+.google.button {
+  background: #fff;
+}
+.or {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 4px 0;
-  font-size: 16px;
-  line-height: 1.45;
-  cursor: pointer;
+  align-items: center;
+  gap: 14px;
+  margin: 22px 0;
+  color: var(--soft);
+  font-size: 15px;
 }
-.check input {
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  accent-color: var(--yellow);
-  color-scheme: light;
-  cursor: pointer;
-}
-.check .error {
-  margin: 4px 0 0 36px;
+.or::before,
+.or::after {
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+  content: '';
 }
 .problem {
   padding: 14px 16px;
@@ -1366,6 +1361,14 @@ h1 .mark {
   font-family: var(--sans);
   font-weight: 800;
 }
+@media (min-width: 940px) {
+  .auth aside {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+  }
+}
 @media (max-width: 939px) {
   .auth aside {
     order: -1;
@@ -1401,38 +1404,18 @@ h1 .mark {
 }
 
 /* Account and terms */
-.account header,
 .terms header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding-block: 24px;
 }
-.account main {
-  max-width: 640px;
-  padding-block: clamp(32px, 6vw, 72px);
-}
-.account h1 {
+.account p {
+  margin-block: 8px 14px;
   overflow-wrap: anywhere;
-}
-.account section,
-.account details {
-  padding-block: 24px;
-  border-top: 1px solid var(--line);
-}
-.account section p {
-  margin: 8px 0 14px;
-  overflow-wrap: anywhere;
-}
-.account h2,
-.account summary {
-  font: 700 26px/1.2 var(--serif);
 }
 .account summary {
   cursor: pointer;
-}
-.account details p {
-  margin-block: 10px;
 }
 .account form {
   display: grid;
@@ -1499,7 +1482,6 @@ h1 .mark {
     color: var(--forest);
   }
   .other a:hover,
-  .check a:hover,
   .account a:hover,
   .terms a:hover {
     color: #fff;

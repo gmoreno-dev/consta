@@ -82,7 +82,7 @@ export function Story() {
               onde tirou cada número.
             </p>
             <div className="actions">
-              <a href="/cadastro" className="button">
+              <a href="/app" className="button">
                 Montar minha ficha <Plate />
               </a>
               <span className="hint-scroll">Role pra ver o que tem atrás</span>
@@ -113,7 +113,7 @@ export function Story() {
           <div>
             <h2>Junta tudo e a barra tá montada.</h2>
             <p>Na sua ficha, cada número vem assim: com o estudo junto.</p>
-            <a href="/cadastro" className="button">
+            <a href="/app" className="button">
               Montar minha ficha <Plate />
             </a>
           </div>

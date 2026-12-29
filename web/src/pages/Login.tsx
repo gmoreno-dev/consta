@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api, ApiError, mayBeLoggedIn, rememberLogin, type Account } from '../api'
+import { api, ApiError, mayBeLoggedIn, rememberLogin } from '../api'
 import { AuthPage } from '../parts/AuthPage'
-import { emailError, Field, focusFirst, goodEmail, useValues, type Values } from '../parts/fields'
+import { emailError, Field, focusFirst, goodEmail, GoogleButton, useValues, type Values } from '../parts/fields'
 
 const check = (values: Values) => ({
   email: emailError(values.email),
@@ -17,9 +17,13 @@ export default function Login() {
   const [done, setDone] = useState(false)
 
   useEffect(() => {
+    if (location.hash === '#google') {
+      setProblem('Não deu pra entrar com o Google agora. Tenta de novo, ou usa e-mail e senha.')
+      history.replaceState(null, '', '/entrar')
+    }
     if (!mayBeLoggedIn()) return
     api('GET', '/me')
-      .then(() => location.replace('/conta'))
+      .then(() => location.replace('/app'))
       .catch((error: ApiError) => error.status === 401 && rememberLogin(false))
   }, [])
 
@@ -32,10 +36,10 @@ export default function Login() {
     setSending(true)
     setProblem('')
     try {
-      await api<Account>('POST', '/sessions', { email: now.email, password: now.password })
+      await api('POST', '/sessions', { email: now.email, password: now.password })
       rememberLogin(true)
       setDone(true)
-      setTimeout(() => location.assign('/conta'), 450) // long enough to see the bar go up
+      setTimeout(() => location.assign('/app'), 450) // long enough to see the bar go up
     } catch (error) {
       setProblem((error as ApiError).message)
       setSending(false)
@@ -53,6 +57,7 @@ export default function Login() {
     <AuthPage plates={plates} refused={refused} done={done} phrase="Quem volta, consta.">
       <h1>Entre na sua conta</h1>
       <p className="lead">Bora ver o que consta pra hoje.</p>
+      <GoogleButton />
       <form ref={form} method="post" noValidate onInput={read} onSubmit={submit}>
         <Field name="email" label="E-mail" type="email" autoComplete="email" maxLength={254} error={errors.email} good={plates[0]!.on} />
         <Field
@@ -70,7 +75,10 @@ export default function Login() {
         </button>
       </form>
       <p className="other">
-        Ainda não tem conta? <a href="/cadastro">Criar conta</a>
+        <a href="/senha">Esqueci a senha</a>
+      </p>
+      <p className="other">
+        Ainda não tem ficha? <a href="/app">Montar a minha</a>
       </p>
     </AuthPage>
   )

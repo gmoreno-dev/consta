@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, test } from './test'
 
-const PAGES = ['/', '/entrar', '/cadastro', '/termos']
+const PAGES = ['/', '/entrar', '/cadastro', '/senha', '/termos', '/app']
 const SLOW = { timeout: 20_000 } // the 3D takes long to appear without a graphics card
 
 for (const path of PAGES) {
@@ -43,7 +43,7 @@ test.describe('without JavaScript', () => {
   test('the password never ends up in the address', async ({ page }) => {
     await page.goto('/entrar')
     await page.getByLabel('Senha', { exact: true }).fill('senha-boa-123')
-    await page.getByRole('button', { name: 'Entrar' }).click()
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click()
     expect(page.url()).not.toContain('senha-boa')
   })
 })
@@ -116,7 +116,7 @@ test('a device without 3D gets a picture instead', async ({ page }) => {
 test('the phone goes through the day', async ({ page }) => {
   await page.goto('/')
   const items = page.locator('.day li')
-  for (const [i, time] of ['7:00', '12:30', '18:00', '23:00'].entries()) {
+  for (const [i, time] of ['10:00', '13:00', '18:00', '22:00'].entries()) {
     await items.nth(i).evaluate((item) => {
       const line = innerHeight * (innerWidth < 900 ? 0.72 : 0.5)
       const { top, height } = item.getBoundingClientRect()

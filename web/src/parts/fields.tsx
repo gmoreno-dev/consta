@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react'
 
 export type Values = Record<string, string>
 
@@ -62,23 +62,14 @@ export function Field({ name, label, error, hint, good, type = 'text', ...input 
   )
 }
 
-export function Check({ name, error, children }: { name: string; error?: string; children: ReactNode }) {
+/** A plain link: the whole trip to Google happens on the server, and nothing of theirs runs here. */
+export function GoogleButton() {
   return (
-    <div className="check">
-      <label>
-        <input
-          type="checkbox"
-          name={name}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${name}-help` : undefined}
-        />
-        <span>{children}</span>
-      </label>
-      {error && (
-        <p id={`${name}-help`} className="error">
-          {error}
-        </p>
-      )}
-    </div>
+    <>
+      <a href="/api/google" className="button google">
+        Continuar com o Google
+      </a>
+      <p className="or">ou com e-mail</p>
+    </>
   )
 }

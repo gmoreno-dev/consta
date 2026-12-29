@@ -43,18 +43,18 @@ const SAMPLE = [
 
 const STEPS = [
   {
-    title: 'Você responde sete perguntas',
-    text: 'Objetivo, experiência, dias livres, equipamento, idade e peso, onde dói e como anda a saúde.',
+    title: 'Você responde oito perguntas',
+    text: 'Quase todas com um toque. A ficha aparece antes de criar conta.',
   },
   {
     title: 'As regras fazem a conta',
     text: 'Séries, proteína e água saem de estudos. Exercício que pega na sua dor já sai da lista.',
   },
   {
-    title: 'A IA escolhe os exercícios',
-    text: 'Só dentro do que as regras liberaram. Ela não inventa exercício nem mexe na conta.',
+    title: 'Não tem, ou não quer? Troca',
+    text: 'Você avisa com um toque e a IA escolhe outro, só dentro do que as regras liberaram.',
   },
-  { title: 'Tudo é conferido', text: 'Se algo passar do limite, a ficha é refeita antes de chegar em você.' },
+  { title: 'A ficha aprende com você', text: 'Cada série anotada diz a carga da próxima vez. Faltou um dia? O treino espera.' },
 ]
 
 const ACSM = 'https://doi.org/10.1249/mss.0000000000003897'
@@ -110,7 +110,7 @@ const QUESTIONS = [
   },
   {
     question: 'Funciona no celular?',
-    answer: 'Funciona, é um site. No iPhone, adiciona à Tela de Início pra receber os lembretes.',
+    answer: 'Funciona, é um site, e o treino anota até sem internet. No iPhone, adiciona à Tela de Início pra receber os lembretes.',
   },
 ]
 
@@ -135,8 +135,8 @@ export default function Landing() {
           </nav>
           <div className="top-actions">
             <a href="/entrar">Entrar</a>
-            <a href="/cadastro" className="small button">
-              Criar conta
+            <a href="/app" className="small button">
+              Montar ficha
             </a>
           </div>
         </div>
@@ -156,7 +156,7 @@ export default function Landing() {
         </div>
 
         <section id="como" className="panel paper">
-          <h2>Quem decide é a regra. A IA só ajuda a escolher.</h2>
+          <h2>Quem decide é a regra. A IA só ajuda a trocar.</h2>
           <ol className="steps">
             {STEPS.map((step, i) => (
               <li key={step.title}>
@@ -241,7 +241,7 @@ export default function Landing() {
             <BarEnd plates={4} className="on-dark" />
             <BarEnd plates={4} className="on-dark mirrored" />
           </div>
-          <a href="/cadastro" className="button">
+          <a href="/app" className="button">
             Montar minha ficha <Plate />
           </a>
         </section>

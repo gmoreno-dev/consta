@@ -5,7 +5,7 @@ import { renderToString } from 'react-dom/server'
 import { createServer } from 'vite'
 
 const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom', logLevel: 'error' })
-for (const file of ['index', 'entrar', 'cadastro', 'termos', 'conta']) {
+for (const file of ['index', 'entrar', 'cadastro', 'termos', 'senha', 'app']) {
   const source = await readFile(`${file}.html`, 'utf8')
   const { default: Page } = await vite.ssrLoadModule(source.match(/import Page from '(.+)'/)[1])
   const built = await readFile(`dist/${file}.html`, 'utf8')
