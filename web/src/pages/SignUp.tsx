@@ -1,7 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { api, ApiError, mayBeLoggedIn, rememberLogin } from '../api'
+import { useState, type FormEvent } from 'react'
+import { api, ApiError, rememberLogin } from '../api'
 import { AuthPage } from '../parts/AuthPage'
-import { emailError, Field, focusFirst, goodEmail, GoogleButton, useValues, type Values } from '../parts/fields'
+import { emailError, Field, focusFirst, goodEmail, GoogleButton, useArrival, useValues, type Values } from '../parts/fields'
 
 const check = (values: Values) => ({
   email: emailError(values.email),
@@ -17,9 +17,7 @@ export default function SignUp() {
   const [refused, setRefused] = useState(0)
   const [done, setDone] = useState(false)
 
-  useEffect(() => {
-    if (mayBeLoggedIn()) location.replace('/app')
-  }, [])
+  useArrival(setProblem)
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -52,7 +50,7 @@ export default function SignUp() {
     <AuthPage plates={plates} refused={refused} done={done} phrase="Todo mundo começa com a barra vazia.">
       <h1>Onde a gente guarda sua ficha?</h1>
       <p className="lead">Aí ela abre em qualquer celular ou PC.</p>
-      <GoogleButton />
+      <GoogleButton newcomer />
       <form ref={form} method="post" noValidate onInput={read} onSubmit={submit}>
         <Field name="email" label="E-mail" type="email" autoComplete="email" maxLength={254} error={errors.email} good={plates[0]!.on} />
         <Field

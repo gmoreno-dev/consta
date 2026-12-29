@@ -1,7 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { api, ApiError, mayBeLoggedIn, rememberLogin } from '../api'
+import { useState, type FormEvent } from 'react'
+import { api, ApiError, rememberLogin } from '../api'
 import { AuthPage } from '../parts/AuthPage'
-import { emailError, Field, focusFirst, goodEmail, GoogleButton, useValues, type Values } from '../parts/fields'
+import { emailError, Field, focusFirst, goodEmail, GoogleButton, useArrival, useValues, type Values } from '../parts/fields'
 
 const check = (values: Values) => ({
   email: emailError(values.email),
@@ -16,16 +16,7 @@ export default function Login() {
   const [refused, setRefused] = useState(0)
   const [done, setDone] = useState(false)
 
-  useEffect(() => {
-    if (location.hash === '#google') {
-      setProblem('Não deu pra entrar com o Google agora. Tenta de novo, ou usa e-mail e senha.')
-      history.replaceState(null, '', '/entrar')
-    }
-    if (!mayBeLoggedIn()) return
-    api('GET', '/me')
-      .then(() => location.replace('/app'))
-      .catch((error: ApiError) => error.status === 401 && rememberLogin(false))
-  }, [])
+  useArrival(setProblem)
 
   async function submit(event: FormEvent) {
     event.preventDefault()

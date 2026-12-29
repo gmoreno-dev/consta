@@ -27,19 +27,23 @@ def _public(secret: str) -> str:
     return urlsafe_b64encode(sha256(secret.encode()).digest()).decode().rstrip("=")
 
 
-def _failed() -> RedirectResponse:
-    answer = RedirectResponse(f"{_site()}/entrar#google", 303)
+_NEW = ".new"  # at the end of the secret: this person came from the sign up
+
+
+def _failed(secret: str) -> RedirectResponse:
+    page = "cadastro" if secret.endswith(_NEW) else "entrar"
+    answer = RedirectResponse(f"{_site()}/{page}#google", 303)
     answer.delete_cookie("google", **_COOKIE)
     return answer
 
 
 @router.get("/google")
-def go_to_google():
+def go_to_google(newcomer: bool = False):
+    secret = secrets.token_urlsafe(48) + _NEW * newcomer
     if not (os.getenv("GOOGLE_CLIENT_ID") and os.getenv("GOOGLE_CLIENT_SECRET")):
-        return _failed()
+        return _failed(secret)
     # One secret, kept in this browser, proves two things: that it was the one that left (state) and that the
     # code Google gives back was meant for it (PKCE). Only its hash travels.
-    secret = secrets.token_urlsafe(48)
     query = {
         "client_id": os.environ["GOOGLE_CLIENT_ID"],
         "redirect_uri": f"{_site()}/api/google/callback",
@@ -58,10 +62,10 @@ def go_to_google():
 @router.get("/google/callback")
 def back_from_google(db: Db, state: str = "", code: str = "", google: Annotated[str, Cookie()] = ""):
     if not google or not code or not secrets.compare_digest(state.encode(), _public("state" + google).encode()):
-        return _failed()
+        return _failed(google)
     person = _ask_google(code, google)
     if not person:
-        return _failed()
+        return _failed(google)
 
     email = person["email"].lower()
     user = db.execute("select id from users where google_id = %s", [person["sub"]]).fetchone()

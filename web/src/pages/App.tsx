@@ -59,6 +59,7 @@ export default function App() {
       const { status, message } = error as ApiError
       if (status === 401) {
         rememberLogin(false)
+        if (!getStore().account) return load() // nobody's data here: an old login must not keep a newcomer out
         location.replace('/entrar')
       } else if (!known) setProblem(message)
     }

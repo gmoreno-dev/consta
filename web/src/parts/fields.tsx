@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react'
+import { api, mayBeLoggedIn, rememberLogin, type ApiError } from '../api'
 
 export type Values = Record<string, string>
 
@@ -63,10 +64,25 @@ export function Field({ name, label, error, hint, good, type = 'text', ...input 
 }
 
 /** A plain link: the whole trip to Google happens on the server, and nothing of theirs runs here. */
-export function GoogleButton() {
+/** What both pages do when they open: tell when Google did not work, and let in whoever is still logged in. */
+export function useArrival(say: (problem: string) => void) {
+  useEffect(() => {
+    if (location.hash === '#google') {
+      say('Não deu pra entrar com o Google agora. Tenta de novo, ou usa e-mail e senha.')
+      history.replaceState(null, '', location.pathname)
+    }
+    if (!mayBeLoggedIn()) return
+    api('GET', '/me')
+      .then(() => location.replace('/app'))
+      .catch((error: ApiError) => error.status === 401 && rememberLogin(false))
+  }, [])
+}
+
+/** `newcomer`: if it does not work out, the person comes back to the sign up, not to the login. */
+export function GoogleButton({ newcomer = false }: { newcomer?: boolean }) {
   return (
     <>
-      <a href="/api/google" className="button google">
+      <a href={newcomer ? '/api/google?newcomer=true' : '/api/google'} className="button google">
         Continuar com o Google
       </a>
       <p className="or">ou com e-mail</p>

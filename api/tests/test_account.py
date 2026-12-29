@@ -212,5 +212,13 @@ def test_google_answer_only_works_in_the_browser_that_asked(client, with_google)
     assert with_google(change=client.cookies.clear) == "https://consta.test/entrar#google"
 
 
-def test_google_not_set_up_goes_back_to_the_login(client):
-    assert client.get("/google", follow_redirects=False).headers["location"] == "https://consta.test/entrar#google"
+@pytest.mark.parametrize(("start", "page"), [("/google", "entrar"), ("/google?newcomer=true", "cadastro")])
+def test_google_that_fails_goes_back_to_the_page_the_person_was_on(client, monkeypatch, start, page):
+    def back(path):
+        return client.get(path, follow_redirects=False).headers["location"]
+
+    assert back(start) == f"https://consta.test/{page}#google"  # not set up
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "consta")
+    monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "segredo")
+    assert back(start).startswith("https://accounts.google.com/")
+    assert back("/google/callback?error=access_denied") == f"https://consta.test/{page}#google"  # gave up there

@@ -121,11 +121,14 @@ test('a forgotten password: the e-mail, the link and a link that is over', async
   await expect(button(page, 'Mandar o link')).toBeVisible()
 })
 
-test('Google that did not work out brings the person back with a message', async ({ page }) => {
-  await page.goto('/entrar#google')
-  await expect(page.getByRole('alert')).toHaveText(/Não deu pra entrar com o Google agora/)
-  await expect(page.getByRole('link', { name: 'Continuar com o Google' })).toHaveAttribute('href', '/api/google')
-})
+for (const path of ['/entrar', '/cadastro']) {
+  test(`Google that did not work out goes back to ${path} with a message`, async ({ page }) => {
+    await page.goto(path)
+    await page.getByRole('link', { name: 'Continuar com o Google' }).click() // the tests have no key for it
+    await expect(page.getByRole('alert')).toHaveText(/Não deu pra entrar com o Google agora/)
+    expect(new URL(page.url()).pathname).toBe(path)
+  })
+}
 
 for (const [name, answer] of [
   ['no connection', undefined],

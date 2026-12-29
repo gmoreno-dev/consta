@@ -26,6 +26,19 @@ test('the plan is 11 taps away, without an account', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sua ficha tá pronta.')
 })
 
+test('saving the plan goes to the sign up, even with an old login left in the browser', async ({ page }) => {
+  await answer(page)
+  await page.evaluate(() => localStorage.setItem('consta.logged-in', '1'))
+  await page.getByRole('link', { name: 'Salvar minha ficha' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Onde a gente guarda sua ficha?')
+  await expect(async () => expect(await page.evaluate(() => localStorage.getItem('consta.logged-in'))).toBeNull()).toPass()
+  expect(new URL(page.url()).pathname).toBe('/cadastro')
+
+  await page.evaluate(() => localStorage.setItem('consta.logged-in', '1'))
+  await page.goto('/app')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sua ficha tá pronta.')
+})
+
 test('each question is accessible and fits a small phone', async ({ page }) => {
   await page.goto('/app')
   for (const next of ['Ficar mais forte', 'Tudo por igual', 'Nunca treinei', '3 vezes', 'Academia pequena', 'Pronto']) {
