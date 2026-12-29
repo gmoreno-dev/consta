@@ -1,0 +1,132 @@
+from datetime import date
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, HTTPException
+from pydantic import AfterValidator, BaseModel, Field
+
+from app.account import User
+from app.db import Db
+from app.engine.plan import allowed, build_plan
+
+router = APIRouter()
+PainArea = Literal["neck", "shoulder", "elbow", "wrist", "lower_back", "hip", "knee", "ankle"]
+
+
+def _two_to_six_days(days: set[int]) -> set[int]:
+    if not 2 <= len(days) <= 6:
+        raise ValueError("escolha de 2 a 6 dias")
+    return days
+
+
+class Answers(BaseModel):
+    goal: Literal["muscle", "strength", "health"]
+    level: Literal["new", "returning", "trained"]
+    place: Literal["gym", "home_dumbbells"]
+    weekdays: Annotated[set[Annotated[int, Field(ge=0, le=6)]], AfterValidator(_two_to_six_days)]  # 0 is Monday
+    sex: Literal["male", "female"] | None = None
+    birth_date: date
+    weight_kg: Annotated[float, Field(ge=30, le=300)]
+    pain_areas: set[PainArea] = set()
+    health_alert: bool  # yes to any health question, or pregnant
+
+
+def age_on(day: date, birth: date) -> int:
+    return day.year - birth.year - ((day.month, day.day) < (birth.month, birth.day))
+
+
+@router.put("/me/profile")
+def save_profile(answers: Answers, user: User, db: Db):
+    age = age_on(user["today"], answers.birth_date)
+    if not 18 <= age <= 120:
+        raise HTTPException(422, "Por enquanto a Consta é só pra maiores de 18.")
+    row = answers.model_dump(exclude={"health_alert"}) | {
+        "user_id": user["id"],
+        "weekdays": sorted(answers.weekdays),
+        "pain_areas": sorted(answers.pain_areas),
+        "needs_clearance": answers.health_alert or age >= 70,
+    }
+    return db.execute(
+        """insert into profiles (user_id, goal, level, place, weekdays, sex, birth_date, weight_kg, pain_areas, needs_clearance)
+           values (%(user_id)s, %(goal)s, %(level)s, %(place)s, %(weekdays)s, %(sex)s, %(birth_date)s,
+                   %(weight_kg)s, %(pain_areas)s, %(needs_clearance)s)
+           on conflict (user_id) do update set
+             goal = excluded.goal, level = excluded.level, place = excluded.place, weekdays = excluded.weekdays,
+             sex = excluded.sex, birth_date = excluded.birth_date, weight_kg = excluded.weight_kg,
+             pain_areas = excluded.pain_areas, needs_clearance = excluded.needs_clearance, updated_at = now(),
+             -- A doctor's clearance only survives while the reason for it is still there.
+             cleared_at = case when excluded.needs_clearance then profiles.cleared_at end
+           returning *""",
+        row,
+    ).fetchone()
+
+
+@router.post("/me/clearance", status_code=204)
+def confirm_clearance(user: User, db: Db):
+    """The person says a doctor cleared them to train."""
+    db.execute("update profiles set cleared_at = now() where user_id = %s and needs_clearance", [user["id"]])
+
+
+def get_profile(db: Db, user_id: int) -> dict:
+    profile = db.execute("select * from profiles where user_id = %s", [user_id]).fetchone()
+    if not profile:
+        raise HTTPException(409, "Responde as perguntas primeiro.")
+    return profile
+
+
+@router.post("/plans", status_code=201)
+def create_plan(user: User, db: Db):
+    db.execute("select from users where id = %s for update", [user["id"]])  # two clicks wait in line
+    profile = get_profile(db, user["id"])
+    if profile["needs_clearance"] and not profile["cleared_at"]:
+        raise HTTPException(403, "Antes da ficha, confirma que um médico liberou você pra treinar.")
+
+    days = build_plan(profile, db.execute("select * from exercises order by id").fetchall())
+    db.execute("update plans set active = false where user_id = %s and active", [user["id"]])
+    plan = db.execute("insert into plans (user_id, made_by) values (%s, 'rules') returning id", [user["id"]]).fetchone()
+    rows = []
+    for day in days:
+        saved = db.execute(
+            "insert into plan_days (plan_id, weekday, kind) values (%s, %s, %s) returning id",
+            [plan["id"], day["weekday"], day["kind"]],
+        ).fetchone()
+        rows += [e | {"day": saved["id"], "position": n} for n, e in enumerate(day["exercises"], 1)]
+    # One batch: a trip to the database per exercise took 5 s with the database far away.
+    db.cursor().executemany(
+        """insert into plan_exercises (plan_day_id, position, exercise_id, sets, min_reps, max_reps)
+           values (%(day)s, %(position)s, %(exercise_id)s, %(sets)s, %(min_reps)s, %(max_reps)s)""",
+        rows,
+    )
+    return current_plan(user, db)
+
+
+@router.get("/plans/current")
+def current_plan(user: User, db: Db):
+    plan = db.execute(
+        "select id, made_by, created_at from plans where user_id = %s and active", [user["id"]]
+    ).fetchone()
+    if not plan:
+        raise HTTPException(404, "Você ainda não tem ficha.")
+    plan["days"] = db.execute(
+        """select d.id, d.weekday, d.kind,
+                  json_agg(json_build_object('id', e.id, 'name', e.name, 'muscle', e.muscle, 'equipment', e.equipment,
+                           'sets', x.sets, 'min_reps', x.min_reps, 'max_reps', x.max_reps) order by x.position) as exercises
+           from plan_days d join plan_exercises x on x.plan_day_id = d.id join exercises e on e.id = x.exercise_id
+           where d.plan_id = %s group by d.id order by d.weekday""",
+        [plan["id"]],
+    ).fetchall()
+    return plan
+
+
+@router.get("/exercises/{exercise_id}/swaps")
+def swaps(exercise_id: int, user: User, db: Db):
+    """Other exercises for the same muscle that this person can do."""
+    profile = get_profile(db, user["id"])
+    same_muscle = db.execute(
+        """select * from exercises where id <> %s
+           and muscle = (select muscle from exercises where id = %s) order by compound desc, id""",
+        [exercise_id, exercise_id],
+    ).fetchall()
+    return [
+        {k: e[k] for k in ("id", "name", "muscle", "equipment", "min_reps", "max_reps")}
+        for e in allowed(same_muscle, profile["place"], profile["pain_areas"])
+    ]
