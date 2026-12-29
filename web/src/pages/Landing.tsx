@@ -6,22 +6,45 @@ import { Logo } from '../parts/Logo'
 import { Plate } from '../parts/Plate'
 import { Story } from '../parts/Story'
 
+const ACSM = 'https://doi.org/10.1249/mss.0000000000003897'
+
+// Workout A of a 5 day plan for muscle. A test compares it with what the API answers.
 const SAMPLE = [
   {
     name: 'Supino reto',
-    detail: '3 séries de 8 a 12',
+    detail: '4 séries de 8 a 12',
     value: '60 kg',
-    question: 'Por que 3 séries?',
-    answer: 'Com o treino de quinta, seu peito fecha umas 10 séries na semana, a faixa indicada pra ganhar músculo.',
+    question: 'Por que 4 séries?',
+    answer: 'Com o treino D, seu peito fecha 10 séries na semana, o mínimo indicado pra ganhar músculo.',
     source: 'ACSM, 2026',
+    url: ACSM,
   },
   {
-    name: 'Crucifixo na polia',
-    detail: '2 séries de 12 a 15',
-    value: '15 kg',
-    question: 'Por que peito de novo na quinta?',
+    name: 'Crucifixo com halteres',
+    detail: '4 séries de 12 a 15',
+    value: '14 kg',
+    question: 'Por que peito de novo no treino D?',
     answer: 'A recomendação é treinar cada músculo grande pelo menos duas vezes por semana.',
     source: 'ACSM, 2026',
+    url: ACSM,
+  },
+  {
+    name: 'Tríceps na polia acima da cabeça',
+    detail: '4 séries de 12 a 15',
+    value: '20 kg',
+    question: 'Por que acima da cabeça?',
+    answer: 'Num estudo com 21 pessoas, o tríceps cresceu mais assim do que com o braço ao lado do corpo.',
+    source: 'Maeo e colegas, 2023',
+    url: 'https://doi.org/10.1080/17461391.2022.2100279',
+  },
+  {
+    name: 'Tríceps na polia',
+    detail: '3 séries de 12 a 15',
+    value: '25 kg',
+    question: 'Por que só 3 séries?',
+    answer: 'O supino também trabalha o tríceps. Na conta da semana, cada série dele vale meia.',
+    source: 'Pelland e colegas, 2026',
+    url: 'https://doi.org/10.1007/s40279-025-02344-w',
   },
   {
     name: 'Proteína',
@@ -30,6 +53,7 @@ const SAMPLE = [
     question: 'Por que 112 g?',
     answer: 'São 1,6 g por quilo pra quem pesa 70 kg. É uma boa meta. Ficar um pouco abaixo ou acima quase não muda o resultado.',
     source: 'Morton e colegas, 2018',
+    url: 'https://doi.org/10.1136/bjsports-2017-097608',
   },
   {
     name: 'Água',
@@ -38,6 +62,7 @@ const SAMPLE = [
     question: 'Por que 2,5 litros?',
     answer: 'É a quantidade adequada pra um homem adulto, contando a água que vem na comida.',
     source: 'EFSA, 2010',
+    url: 'https://doi.org/10.2903/j.efsa.2010.1459',
   },
 ]
 
@@ -57,7 +82,6 @@ const STEPS = [
   { title: 'A ficha aprende com você', text: 'Cada série anotada diz a carga da próxima vez. Faltou um dia? O treino espera.' },
 ]
 
-const ACSM = 'https://doi.org/10.1249/mss.0000000000003897'
 const SOURCES = [
   { text: 'Umas 10 séries por músculo na semana pra ganhar massa.', source: 'Diretriz do ACSM, 2026', url: ACSM },
   {
@@ -173,10 +197,10 @@ export default function Landing() {
         <section className="wrap sample">
           <div className="sample-text">
             <h2>Toque num número. Ele se explica.</h2>
-            <p>Essa é uma segunda-feira na Consta. Nada aparece só porque sim: cada linha abre o motivo dela.</p>
+            <p>Esse é o treino A de uma ficha de cinco dias, com as metas do dia. Nada aparece só porque sim: cada linha abre o motivo dela.</p>
           </div>
           <div className="card">
-            <p className="card-day">Segunda</p>
+            <p className="card-day">Treino A</p>
             <h3>Peito e tríceps</h3>
             {SAMPLE.map((item, i) => (
               <button key={item.name} type="button" className="card-row" aria-pressed={i === open} onClick={() => setOpen(i)}>
@@ -193,7 +217,9 @@ export default function Landing() {
                 <div key={item.name} className={i === open ? undefined : 'away'}>
                   <h4>{item.question}</h4>
                   <p>{item.answer}</p>
-                  <cite>{item.source}</cite>
+                  <cite>
+                    <a href={item.url}>{item.source}</a>
+                  </cite>
                 </div>
               ))}
             </div>

@@ -55,10 +55,12 @@ test('the sample explains each number without moving the page', async ({ page })
   const heightOf = () => note.evaluate((element: HTMLElement) => element.offsetHeight) // before any transform
   const height = await heightOf()
   for (const [name, question] of [
-    ['Crucifixo na polia', 'Por que peito de novo na quinta?'],
+    ['Crucifixo com halteres', 'Por que peito de novo no treino D?'],
+    ['Tríceps na polia acima da cabeça', 'Por que acima da cabeça?'],
+    ['Tríceps na polia 3 séries', 'Por que só 3 séries?'],
     ['Proteína', 'Por que 112 g?'],
     ['Água', 'Por que 2,5 litros?'],
-    ['Supino reto', 'Por que 3 séries?'],
+    ['Supino reto', 'Por que 4 séries?'],
   ] as const) {
     const row = page.getByRole('button', { name })
     await row.click()
@@ -67,6 +69,25 @@ test('the sample explains each number without moving the page', async ({ page })
     await expect(note.getByRole('heading')).toHaveCount(1) // the other notes stay out of the way of screen readers
     expect(await heightOf()).toBe(height)
   }
+})
+
+test('the sample is what the app really gives', async ({ page, request }) => {
+  type Row = { name: string; min_reps: number; max_reps: number }
+  const answers = { goal: 'muscle', level: 'trained', days: 5, place: 'gym', age: 25, weight_kg: 70, health_alert: false }
+  const [first] = await (await request.post('/api/plans/preview', { data: { answers } })).json()
+  const byId = new Map<number, Row>((await (await request.get('/api/exercises')).json()).map((e: Row & { id: number }) => [e.id, e]))
+  const real = first.exercises.map(({ exercise_id, sets }: { exercise_id: number; sets: number }) => {
+    const { name, min_reps, max_reps } = byId.get(exercise_id)!
+    return `${name}${sets} séries de ${min_reps} a ${max_reps}`
+  })
+  await page.goto('/')
+  expect((await page.locator('.card-name').allTextContents()).slice(0, -2)).toEqual(real) // the last two are the protein and the water
+})
+
+test('a shared link shows a picture', async ({ page, request }) => {
+  await page.goto('/')
+  const picture = await page.locator('meta[property="og:image"]').getAttribute('content')
+  expect((await request.get(picture!)).headers()['content-type']).toBe('image/jpeg')
 })
 
 /** Scrolls until this share of the chapter has gone past the top of the screen. */

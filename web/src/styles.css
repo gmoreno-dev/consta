@@ -667,6 +667,10 @@ h1 .mark {
   font-style: normal;
   font-weight: 700;
 }
+.note a {
+  display: inline-block;
+  padding-block: 6px;
+}
 
 .loader {
   display: grid;
