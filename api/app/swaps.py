@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from app import ai
 from app.account import User
 from app.db import Db
-from app.engine.plan import allowed, rank_swaps, reps
+from app.engine.plan import allowed, rank_swaps, reps, same_gear
 from app.plans import current_plan, get_profile
 
 router = APIRouter()
@@ -52,6 +52,7 @@ def recommended_swap(exercise_id: int, user: User, db: Db):
     exercise, options = _options(db, user, profile, exercise_id)
     options = [e for e in options if not e["missing"]]
     options = [e for e in options if not e["same_day"]] or options
+    options = [e for e in options if not same_gear(exercise, e)] or options
     if not options:
         raise HTTPException(404, "Você marcou que não tem nenhum dos outros exercícios desse músculo.")
 

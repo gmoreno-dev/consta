@@ -131,3 +131,10 @@ def test_ai_does_not_write_numbers_sources_or_health_advice(person, groq, reason
     groq.answer = json.dumps({"id": pick, "motivo": reason})
     advice = person.get(f"/exercises/{old}/recommended-swap").json()
     assert advice["made_by"] == "ai" and advice["reason"] == ""
+
+
+def test_ai_never_sees_what_needs_the_missing_gear(person, groq):
+    pulldown = in_plan(person.post("/plans").json())["Puxada na frente"]["id"]
+    person.get(f"/exercises/{pulldown}/recommended-swap")
+    options = json.loads(groq.asked[0]["json"]["messages"][1]["content"])["opcoes"]
+    assert options and "polia" not in {e["aparelho"] for e in options}

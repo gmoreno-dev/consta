@@ -10,13 +10,12 @@ import httpx2
 MODEL = "openai/gpt-oss-120b"
 RULES = """Você escolhe o substituto de um exercício que a academia da pessoa não tem.
 Escolha um id da lista "opcoes". Siga esta ordem:
-1. Não dependa do aparelho que falta. Sem polia, os outros exercícios de polia também não dão. Sem barra, idem. \
-Já cada máquina é um aparelho diferente.
-2. Prefira o mesmo movimento, ou o mais parecido, na mesma posição do corpo. O campo "sobre" ajuda a decidir.
-3. No empate, prefira a melhor nota: venceu, empatou, cresceu, sem estudo. Se o objetivo for força, prefira o que \
+1. Prefira o mesmo movimento, ou o mais parecido, na mesma posição do corpo. O campo "sobre" ajuda a decidir.
+2. No empate, prefira a melhor nota: venceu, empatou, cresceu, sem estudo. Se o objetivo for força, prefira o que \
 aceita mais carga.
 Em "motivo", escreva uma frase curta, simples e informal, em português do Brasil, dizendo o que ele tem de parecido com o \
-exercício que falta. Não fale de estudo, de número nem de saúde."""
+exercício que falta. Nenhuma palavra em inglês: é agachamento, não squat. É halter, não haltere. Não fale de estudo, de \
+número nem de saúde."""
 SCHEMA = {
     "type": "object",
     "properties": {"id": {"type": "integer"}, "motivo": {"type": "string"}},
@@ -34,11 +33,12 @@ _NOT_ITS_JOB = re.compile(r"\d|http|estud|pesquis|\bci[eê]n|comprov|\bdor(es)?\
 
 def question(missing: dict, options: list[dict], goal: str) -> str:
     """Everything that leaves the app. Nothing here says who the person is."""
+    gear = {"barbell": "barra", "dumbbell": "halter", "cable": "polia", "machine": "máquina"}
     grades = {"won": "venceu", "tied": "empatou", "grew": "cresceu", "none": "sem estudo"}
     goals = {"muscle": "massa", "strength": "força", "health": "saúde"}
 
     def show(e: dict) -> dict:
-        return {"nome": e["name"], "movimento": e["movement"], "aparelho": e["equipment"]}
+        return {"nome": e["name"], "movimento": e["movement"], "aparelho": gear[e["equipment"]]}
 
     return json.dumps(
         {

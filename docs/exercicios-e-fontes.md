@@ -163,13 +163,14 @@ Tudo aqui é rascunho, menos a panturrilha:
 
 ### Quando a academia não tem a máquina
 
-A pessoa marca que a academia não tem aquele exercício e recebe uma recomendação da IA. Quem monta a lista é o código: mesmo músculo, sem os que pegam na dor dela e sem os que ela já marcou que não tem. A IA escolhe um e escreve uma frase dizendo o que ele tem de parecido. Se ela citar número, estudo ou saúde, a frase é descartada. O que o estudo diz e o link vêm sempre do banco.
+A pessoa marca que a academia não tem aquele exercício e recebe uma recomendação da IA. Quem monta a lista é o código: mesmo músculo, sem os que pegam na dor dela, sem os que ela já marcou que não tem e sem os que usam o mesmo equipamento que falta. Sem polia, nenhum exercício de polia serve. Cada máquina conta como um aparelho separado. A IA escolhe um e escreve uma frase dizendo o que ele tem de parecido. Se ela citar número, estudo ou saúde, a frase é descartada. O que o estudo diz e o link vêm sempre do banco.
 
 Se a IA não responder, vale a ordem das regras, que é rascunho nosso:
 
-1. Exercícios que não usam o equipamento que falta. Sem polia, nenhum exercício de polia serve. Cada máquina conta como um aparelho separado.
-2. O mesmo movimento.
-3. O que vem primeiro na ficha.
+1. O mesmo movimento.
+2. O que vem primeiro na ficha.
+
+Testei com nove exercícios na IA de verdade. Em seis ela concordou com as regras. No supino reto ela foi melhor: indicou o supino com halteres, e as regras, o inclinado. Na puxada ela errou, indicou outra que usa a mesma polia, e foi por isso que esse filtro saiu da mão dela e foi pro código.
 
 A troca vale pra semana inteira e o exercício marcado não volta nas próximas fichas. Se foi engano, ele aparece no fim da lista de trocas, e escolher ele de novo desfaz a marca.
 

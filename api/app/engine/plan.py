@@ -74,13 +74,17 @@ def _pick(exercises: list[dict], sets: int, turn: int, goal: str) -> list[tuple[
     return [(main, sets - sets // 2), (other, sets // 2)]
 
 
+def same_gear(missing: dict, other: dict) -> bool:
+    # Without a cable station none of the cable exercises work. Each machine is its own.
+    return other["equipment"] == missing["equipment"] != "machine"
+
+
 def rank_swaps(missing: dict, others: list[dict]) -> list[dict]:
     """Best replacement first, for an exercise the gym does not have."""
 
     def order(e: dict) -> tuple:
-        # Without a cable station none of the cable exercises work. Each machine is its own.
-        same_gear = e["equipment"] == missing["equipment"] != "machine"
-        return e["missing"], e["same_day"], same_gear, e["movement"] != missing["movement"], e["priority"], e["id"]
+        other_movement = e["movement"] != missing["movement"]
+        return e["missing"], e["same_day"], same_gear(missing, e), other_movement, e["priority"], e["id"]
 
     return sorted(others, key=order)
 
