@@ -134,7 +134,7 @@ def test_a_swap_keeps_the_history(person, names):
     draft["days"][0]["exercises"][0]["exercise_id"] = names["Peck deck"]["id"]
     saved = save(person, draft)
     assert saved["next"] == 1 and saved["days"][0]["exercises"][0]["exercise_id"] == names["Peck deck"]["id"]
-    assert len({p["exercise_id"] for p in person.get("/progress").json()}) == 3
+    assert len({p["exercise_id"] for p in person.get("/progress").json()}) == len(saved["days"][0]["exercises"])
 
 
 @pytest.mark.parametrize("days", [-31, 2])

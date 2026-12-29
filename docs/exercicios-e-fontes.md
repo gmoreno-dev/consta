@@ -158,7 +158,8 @@ O tríceps francês usa a mesma posição de braço que venceu na polia, mas ele
 Tudo aqui é rascunho, menos a panturrilha:
 
 - Panturrilha em foco ganha 6 séries por semana. Na ficha de massa, vai de 6 pra 12, como no estudo.
-- Qualquer outro músculo em foco ganha 4. Na ficha de massa, bíceps e tríceps vão de 6 pra 10, e os grandes, de 10 pra 14. É abaixo da faixa de 18 a 20 em que a diretriz diz que o ganho perde fôlego.
+- Qualquer outro músculo em foco ganha 4. Na ficha de massa com 4 dias, bíceps e tríceps vão de 6 pra 10, e os grandes, de 10 pra 14. É abaixo da faixa de 18 a 20 em que a diretriz diz que o ganho perde fôlego.
+- A soma parte do que a mesma semana daria sem foco, e respeita o máximo por dia que está em [regras-e-fontes.md](regras-e-fontes.md). Com 6 dias, costas e bíceps já chegam nesse máximo sem foco na ficha de massa, então ali o foco não muda nada.
 - São no máximo 3 focos. Se o dia passar de 26 séries, primeiro diminuem os músculos fora do foco, sem descer de 6 séries nos grandes e 4 nos pequenos. Só depois o foco encolhe. Com 2 dias de treino quase não sobra espaço: três focos de uma vez viram um empurrãozinho.
 
 ### Quando a academia não tem a máquina

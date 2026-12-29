@@ -14,14 +14,19 @@ A base de tudo é a diretriz de 2026 do ACSM, o colégio americano de medicina d
 
 **Um detalhe que ajuda:** pra músculo, com o mesmo total de séries na semana, a quantidade de dias não mudou o resultado. Por isso os treinos andam em fila: quem falta na segunda encontra o treino de segunda na terça, sem perder nada.
 
+**Quanto cabe num dia só:** pra músculo, o ganho também cresce com as séries feitas no mesmo treino, cada vez menos, e perto de 11 por músculo a série seguinte já não soma nada que dê pra medir. Séries que pegam o músculo de tabela, como o supino pro tríceps, entram como meia ([Remmert 2026](https://doi.org/10.1007/s40279-026-02590-6), não li inteiro). Na semana, o desenho é o mesmo: mais séries dão mais músculo, com retorno cada vez menor ([Pelland 2026](https://doi.org/10.1007/s40279-025-02344-w), não li inteiro). Os dois são do mesmo grupo, e o primeiro avisa que o 11 pede cautela. Não achei estudo que compare treinos pela duração em minutos.
+
 **Pra organizar o motor:** a diretriz sugere cobrir empurrar e puxar, em cima e embaixo. São quatro caixas que toda ficha precisa preencher.
 
 **Quantas repetições por série:** 8 a 12 nos exercícios principais e 12 a 15 nos isolados, como crucifixo e elevação lateral. É escolha prática, não uma faixa mágica: com esforço suficiente, cargas leves, médias e pesadas deram ganho de músculo parecido ([Lopez 2021](https://doi.org/10.1249/MSS.0000000000002585), não li inteiro, e tem uma correção publicada que não abri; [Currier 2026](https://doi.org/10.1249/mss.0000000000003897)). A faixa do meio ganha por gastar menos tempo que a leve, incomodar menos e exigir menos séries que a muito pesada ([Schoenfeld 2021](https://doi.org/10.3390/sports9020032)). Usar 12 a 15 nos isolados é rascunho. No banco, cada exercício guarda seu mínimo e seu máximo.
 
 **Como o motor monta a ficha.** Tudo desta lista é rascunho nosso, sem estudo por trás do número:
 
-- Bíceps, tríceps e panturrilha ficam com 6 séries por semana, ou 4 nas fichas mais leves, porque os dois primeiros já trabalham nos supinos e remadas.
+- Bíceps, tríceps e panturrilha partem de 6 séries por semana, ou 4 nas fichas mais leves, porque os dois primeiros já trabalham nos supinos e remadas.
 - Quem nunca treinou começa com 6 séries por músculo grande, não 10.
+- As séries da semana vão sempre pro dia mais curto que treina aquele músculo, pra não ter dia de 25 minutos do lado de um de 70.
+- Um dia tem no mínimo 15 séries, uns 40 minutos, na ficha de massa de quem já treinou. Nas outras, 12 séries, uns 30 minutos. O que falta pra chegar lá vai primeiro pro foco e depois pro músculo com menos séries na semana, sem ninguém passar de 18.
+- Num dia, um músculo grande tem no máximo 8 séries, bíceps e tríceps 7, panturrilha 6. Dá até 4 por exercício, fora a panturrilha, que tem um exercício só.
 - Um dia tem no máximo 26 séries, uns 70 minutos. Por isso, com 2 dias por semana, a ficha de massa chega a 8 séries por músculo grande, abaixo das 10 da diretriz. O app precisa dizer isso.
 - Pra força, os exercícios compostos ficam em 4 a 6 repetições, que é onde cabe uma carga de 80% ou mais.
 - Com menos de 5 séries no dia, o músculo tem um exercício só. Com 5 ou mais, tem dois, de movimentos diferentes, com metade das séries pra cada. Quais entram primeiro sai da [pesquisa sobre exercícios](exercicios-e-fontes.md). Na ficha de força, os compostos vêm antes de tudo.

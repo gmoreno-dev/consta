@@ -2,7 +2,7 @@ from itertools import combinations, product
 
 import pytest
 
-from app.engine.plan import LARGE, MAX_SETS_A_DAY, allowed, build_plan, rank_swaps, sets_by_day
+from app.engine.plan import LARGE, MAX_SETS_A_DAY, allowed, build_plan, by_week, max_in_a_day, rank_swaps, sets_by_day
 from app.engine.split import MUSCLES
 
 GOALS, LEVELS, DAYS = ("muscle", "strength", "health"), ("new", "returning", "trained"), (2, 3, 4, 5, 6)
@@ -23,26 +23,31 @@ def test_weekly_sets_follow_the_guideline(goal, level, days):
 
 @pytest.mark.parametrize("goal,level,days", list(product(GOALS, LEVELS, DAYS)))
 def test_focus_gets_more_and_the_rest_keeps_enough(goal, level, days):
-    plain = _week(sets_by_day(goal, level, days))
+    plain = by_week(sets_by_day(goal, level, days))
     for size in (1, 2, 3):
         for focus in combinations(MUSCLES["full"], size):
             plan = sets_by_day(goal, level, days, focus)
             assert max(sum(day.values()) for day in plan) <= MAX_SETS_A_DAY
-            week = _week(plan)
+            week = by_week(plan)
             assert all(week[m] >= (6 if m in LARGE else 4) for m in week)
             assert all(week[m] <= 20 for m in week)
             if days >= 3:
-                assert all(week[m] > plain[m] for m in focus)
+                most = {m: max_in_a_day(m) * sum(m in day for day in plan) for m in focus}
+                assert all(week[m] > plain[m] or week[m] == most[m] for m in focus)
 
 
 def test_focus_on_calves_reaches_the_twelve_sets_of_the_study():
-    assert _week(sets_by_day("muscle", "trained", 4, ["biceps", "chest", "calves"])) == {
+    assert by_week(sets_by_day("muscle", "trained", 4, ["biceps", "chest", "calves"])) == {
         "chest": 14, "back": 10, "shoulders": 10, "triceps": 6, "biceps": 10, "quads": 10, "hamstrings": 10, "calves": 12,
     }  # fmt: skip
 
 
-def _week(plan):
-    return {m: sum(day.get(m, 0) for day in plan) for m in MUSCLES["full"]}
+@pytest.mark.parametrize("goal,level,days", list(product(GOALS, LEVELS, DAYS)))
+def test_no_workout_is_too_short_or_too_much_for_one_muscle(goal, level, days):
+    for focus in [(), *combinations(MUSCLES["full"], 3)]:
+        for day in sets_by_day(goal, level, days, focus):
+            assert sum(day.values()) >= (15 if goal == "muscle" and level != "new" else 12)
+            assert all(2 <= sets <= max_in_a_day(m) for m, sets in day.items())
 
 
 @pytest.mark.parametrize("place,days,goal", list(product(("gym", "home_dumbbells"), DAYS, GOALS)))
