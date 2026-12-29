@@ -40,7 +40,7 @@ def test_gym_without_the_machine(person):
     before = person.post("/plans").json()
     old = in_plan(before)["Cadeira flexora"]
     advice = person.get(f"/exercises/{old['id']}/recommended-swap").json()
-    assert advice["exercise"]["name"] == "Mesa flexora" and advice["made_by"] == "rules"
+    assert advice["exercise"]["name"] == "Mesa flexora" and advice["made_by"] == "rules" and advice["same_movement"]
 
     change = {"exercise_id": old["id"], "new_exercise_id": advice["exercise"]["id"], "missing": True}
     after = person.post("/plans/current/swaps", json=change).json()
@@ -95,11 +95,11 @@ def test_ai_chooses_once_and_everyone_gets_the_answer(person, groq):
     old = in_plan(person.post("/plans").json())["Panturrilha em pé"]["id"]
     options = person.get(f"/exercises/{old}/swaps").json()
     pick = options[-1]
-    groq.answer = json.dumps({"id": pick["id"], "motivo": "Também estica bem a panturrilha."})
+    groq.answer = json.dumps({"id": pick["id"]})
     for _ in range(2):
         advice = person.get(f"/exercises/{old}/recommended-swap").json()
         assert advice["exercise"]["id"] == pick["id"] and advice["made_by"] == "ai"
-        assert advice["reason"] == "Também estica bem a panturrilha." and advice["exercise"]["why"] == pick["why"]
+        assert advice["exercise"]["why"] == pick["why"]
     assert len(groq.asked) == 1
     sent = json.dumps(groq.asked[0]["json"], ensure_ascii=False)
     assert ACCOUNT["name"] not in sent and ACCOUNT["email"] not in sent and ANSWERS["birth_date"] not in sent
@@ -113,24 +113,16 @@ def test_ai_chooses_once_and_everyone_gets_the_answer(person, groq):
         "não é json",
         "null",
         "{}",
-        '{"id": 999999, "motivo": "Inventei esse."}',
-        '{"id": "1", "motivo": null}',
+        '{"id": 999999}',
+        '{"id": "1"}',
+        '{"id": [1]}',
     ],
 )
 def test_rules_take_over_when_the_ai_fails(person, groq, answer):
     groq.answer = answer
     old = in_plan(person.post("/plans").json())["Leg press"]["id"]
     advice = person.get(f"/exercises/{old}/recommended-swap").json()
-    assert advice["made_by"] == "rules" and advice["reason"] == "" and advice["exercise"]["name"] == "Agachamento livre"
-
-
-@pytest.mark.parametrize("reason", ["Cresce 20% mais.", "Estudos mostram que é melhor.", "Bom pra quem tem dor no joelho.", "a" * 201])
-def test_ai_does_not_write_numbers_sources_or_health_advice(person, groq, reason):
-    old = in_plan(person.post("/plans").json())["Leg press"]["id"]
-    pick = person.get(f"/exercises/{old}/swaps").json()[0]["id"]
-    groq.answer = json.dumps({"id": pick, "motivo": reason})
-    advice = person.get(f"/exercises/{old}/recommended-swap").json()
-    assert advice["made_by"] == "ai" and advice["reason"] == ""
+    assert advice["made_by"] == "rules" and advice["exercise"]["name"] == "Agachamento livre"
 
 
 def test_ai_never_sees_what_needs_the_missing_gear(person, groq):

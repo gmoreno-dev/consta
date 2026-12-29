@@ -92,6 +92,5 @@ create table missing_exercises (
 -- and the question has nothing personal, so one answer serves everyone.
 create table swap_advice (
   question bytea primary key, -- hash of the exact text sent
-  exercise_id bigint not null references exercises,
-  reason text not null
+  exercise_id bigint not null references exercises
 );

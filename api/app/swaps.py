@@ -58,16 +58,16 @@ def recommended_swap(exercise_id: int, user: User, db: Db):
 
     text = ai.question(exercise, options, profile["goal"])
     key = sha256((ai.MODEL + ai.RULES + text).encode()).digest()
-    advice = db.execute("select exercise_id, reason from swap_advice where question = %s", [key]).fetchone()
-    if not advice and (answer := ai.ask(text, {e["id"] for e in options})):
-        advice = {"exercise_id": answer[0], "reason": answer[1]}
-        db.execute("insert into swap_advice values (%s, %s, %s) on conflict do nothing", [key, *answer])
+    saved = db.execute("select exercise_id from swap_advice where question = %s", [key]).fetchone()
+    chosen = saved["exercise_id"] if saved else ai.ask(text, [e["id"] for e in options])
+    if chosen and not saved:
+        db.execute("insert into swap_advice values (%s, %s) on conflict do nothing", [key, chosen])
 
-    best = next(e for e in options if e["id"] == advice["exercise_id"]) if advice else options[0]
+    best = next((e for e in options if e["id"] == chosen), options[0])
     return {
         "exercise": {k: best[k] for k in _SHOWN},
-        "reason": advice["reason"] if advice else "",
-        "made_by": "ai" if advice else "rules",
+        "same_movement": best["movement"] == exercise["movement"],
+        "made_by": "ai" if chosen else "rules",
     }
 
 

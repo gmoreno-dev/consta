@@ -163,7 +163,7 @@ Tudo aqui é rascunho, menos a panturrilha:
 
 ### Quando a academia não tem a máquina
 
-A pessoa marca que a academia não tem aquele exercício e recebe uma recomendação da IA. Quem monta a lista é o código: mesmo músculo, sem os que pegam na dor dela, sem os que ela já marcou que não tem e sem os que usam o mesmo equipamento que falta. Sem polia, nenhum exercício de polia serve. Cada máquina conta como um aparelho separado. A IA escolhe um e escreve uma frase dizendo o que ele tem de parecido. Se ela citar número, estudo ou saúde, a frase é descartada. O que o estudo diz e o link vêm sempre do banco.
+A pessoa marca que a academia não tem aquele exercício e recebe uma recomendação da IA. Quem monta a lista é o código: mesmo músculo, sem os que pegam na dor dela, sem os que ela já marcou que não tem e sem os que usam o mesmo equipamento que falta. Sem polia, nenhum exercício de polia serve. Cada máquina conta como um aparelho separado. A IA só escolhe um. O que o estudo diz e o link vêm sempre do banco. Nos primeiros testes ela também escrevia o motivo, mas soltava coisa errada com cara de certa, como dizer que a mesa flexora é na mesma posição da cadeira. Por isso essa parte saiu.
 
 Se a IA não responder, vale a ordem das regras, que é rascunho nosso:
 
