@@ -51,7 +51,7 @@ def test_plan_only_uses_allowed_exercises(conn, place, days, goal, pain):
     exercises = conn.execute("select * from exercises order by id").fetchall()
     ok = {e["id"]: e for e in allowed(exercises, place, pain)}
     assert not any(set(e["pain_areas"]) & set(pain) for e in ok.values())
-    profile = {"goal": goal, "level": "trained", "place": place, "weekdays": range(days), "pain_areas": pain, "focus": [], "missing_equipment": []}
+    profile = {"goal": goal, "level": "trained", "place": place, "days": days, "pain_areas": pain, "focus": [], "missing_equipment": []}
     plan = build_plan(profile, exercises)
     for day, expected in zip(plan, sets_by_day(goal, "trained", days), strict=True):
         ids = [e["exercise_id"] for e in day["exercises"]]
@@ -66,7 +66,7 @@ def test_plan_only_uses_allowed_exercises(conn, place, days, goal, pain):
 def test_a_day_never_repeats_the_same_movement(conn):
     exercises = conn.execute("select * from exercises order by id").fetchall()
     name = {e["id"]: e["name"] for e in exercises}
-    profile = {"goal": "muscle", "level": "trained", "place": "gym", "weekdays": range(5), "pain_areas": [], "focus": [], "missing_equipment": []}
+    profile = {"goal": "muscle", "level": "trained", "place": "gym", "days": 5, "pain_areas": [], "focus": [], "missing_equipment": []}
     for day in build_plan(profile, exercises):
         first_words = [name[e["exercise_id"]].split()[0] for e in day["exercises"]]
         assert first_words.count("Puxada") <= 1 and first_words.count("Remada") <= 1
@@ -76,7 +76,7 @@ def test_a_day_never_repeats_the_same_movement(conn):
 def test_the_plan_follows_the_studies(conn):
     exercises = conn.execute("select * from exercises order by id").fetchall()
     name = {e["id"]: e["name"] for e in exercises}
-    profile = {"goal": "muscle", "level": "trained", "place": "gym", "weekdays": range(4), "pain_areas": [], "focus": ["calves"]}
+    profile = {"goal": "muscle", "level": "trained", "place": "gym", "days": 4, "pain_areas": [], "focus": ["calves"]}
     profile["missing_equipment"] = []
 
     def names(refused=(), **change):

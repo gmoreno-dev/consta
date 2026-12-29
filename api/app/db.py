@@ -30,7 +30,7 @@ def _reuse() -> psycopg.Connection | None:
 
 
 @contextmanager
-def _transaction():
+def transaction():
     # Opening a connection takes several trips to the database, so the last ones are kept.
     conn = _reuse() or psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row, prepare_threshold=None)
     try:
@@ -41,7 +41,7 @@ def _transaction():
 
 
 async def connect():
-    async with _turn, contextmanager_in_threadpool(_transaction()) as conn:
+    async with _turn, contextmanager_in_threadpool(transaction()) as conn:
         yield conn
 
 

@@ -91,29 +91,26 @@ def rank_swaps(old: dict, others: list[dict], avoid_gear: bool) -> list[dict]:
     return sorted(others, key=order)
 
 
-def build_plan(profile: dict, exercises: list[dict], refused: Collection[int] = ()) -> list[dict]:
+def build_plan(answers: dict, exercises: list[dict], refused: Collection[int] = ()) -> list[dict]:
     """The whole plan, using only rules. Every muscle needs at least one exercise."""
     options: dict[str, list[dict]] = {}
-    for e in allowed(exercises, profile["place"], profile["pain_areas"]):
+    for e in allowed(exercises, answers["place"], answers["pain_areas"]):
         options.setdefault(e["muscle"], []).append(e)
     for muscle, found in options.items():
-        good = [e for e in found if e["id"] not in refused and e["equipment"] not in profile["missing_equipment"]]
+        good = [e for e in found if e["id"] not in refused and e["equipment"] not in answers["missing_equipment"]]
         options[muscle] = good or found  # someone who refused everything still gets a plan to swap from
 
-    weekdays = sorted(profile["weekdays"])
     turns = dict.fromkeys(options, 0)
     plan = []
-    goal, focus = profile["goal"], profile["focus"]
-    kinds = split_week(len(weekdays))
-    for weekday, kind, muscles in zip(weekdays, kinds, sets_by_day(goal, profile["level"], len(weekdays), focus)):
+    goal, focus, days = answers["goal"], answers["focus"], answers["days"]
+    for kind, muscles in zip(split_week(days), sets_by_day(goal, answers["level"], days, focus)):
         day = []
         # Large muscles go first, and the focus first among them: tired biceps would spoil the rows.
         for muscle in sorted(MUSCLES[kind], key=lambda m: (m not in LARGE, m not in focus)):
             if muscle not in muscles:
                 continue
             for exercise, sets in _pick(options[muscle], muscles[muscle], turns[muscle], goal):
-                low, high = reps(exercise, goal)
-                day.append({"exercise_id": exercise["id"], "sets": sets, "min_reps": low, "max_reps": high})
+                day.append({"exercise_id": exercise["id"], "sets": sets})
             turns[muscle] += 1
-        plan.append({"weekday": weekday, "kind": kind, "exercises": day})
+        plan.append({"kind": kind, "exercises": day})
     return plan

@@ -1,135 +1,144 @@
+from hashlib import sha256
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import AfterValidator, BaseModel, Field
 
-from app.account import User
+from app import ai
 from app.db import Db
-from app.engine.plan import build_plan
+from app.engine.plan import build_plan, reps
+from app.engine.split import MUSCLES
+from app.engine.swap import swap
 
 router = APIRouter()
 Muscle = Literal["chest", "back", "shoulders", "biceps", "triceps", "quads", "hamstrings", "calves"]
 PainArea = Literal["neck", "shoulder", "elbow", "wrist", "lower_back", "hip", "knee", "ankle"]
-
-
-def _two_to_six_days(days: set[int]) -> set[int]:
-    if not 2 <= len(days) <= 6:
-        raise ValueError("escolha de 2 a 6 dias")
-    return days
+Equipment = Literal["barbell", "dumbbell", "cable", "machine"]
+Reason = Literal["missing", "unwanted"]
 
 
 class Answers(BaseModel):
-    model_config = {"json_schema_extra": {"examples": [
-        {"goal": "muscle", "level": "returning", "place": "gym", "weekdays": [0, 1, 3, 4], "focus": ["biceps"], "sex": "male",
-         "missing_equipment": [], "age": 25, "weight_kg": 70, "pain_areas": [], "health_alert": False}
-    ]}}  # fmt: skip
-
     goal: Literal["muscle", "strength", "health"]
     level: Literal["new", "returning", "trained"]
+    days: Annotated[int, Field(ge=2, le=6)]  # workouts a week
     place: Literal["gym", "home_dumbbells"]
     focus: Annotated[set[Muscle], Field(max_length=3)] = set()  # muscles that get more sets
-    weekdays: Annotated[set[Annotated[int, Field(ge=0, le=6)]], AfterValidator(_two_to_six_days)]  # 0 is Monday
+    missing_equipment: set[Equipment] = set()
     sex: Literal["male", "female"] | None = None
-    missing_equipment: set[Literal["barbell", "dumbbell", "cable", "machine"]] = set()
-    age: int
+    age: Annotated[int, Field(ge=18, le=120)]
     weight_kg: Annotated[float, Field(ge=30, le=300)]
     pain_areas: set[PainArea] = set()
     health_alert: bool  # yes to any health question, or pregnant
 
 
-@router.put("/me/profile")
-def save_profile(answers: Answers, user: User, db: Db):
-    if not 18 <= answers.age <= 120:
-        raise HTTPException(422, "Por enquanto a Consta é só pra maiores de 18.")
-    today = user["today"]
-    row = answers.model_dump(exclude={"health_alert", "age"}) | {
-        "user_id": user["id"],
-        "weekdays": sorted(answers.weekdays),
-        "focus": sorted(answers.focus),
-        "missing_equipment": sorted(answers.missing_equipment),
-        # Nobody types a birthday: the age is enough, and this way it still grows every year.
-        "birth_date": today.replace(year=today.year - answers.age, day=min(today.day, 28)),
-        "pain_areas": sorted(answers.pain_areas),
-        "needs_clearance": answers.health_alert or answers.age >= 70,
+class PlanExercise(BaseModel):
+    exercise_id: int
+    sets: Annotated[int, Field(ge=1, le=10)]
+
+
+def _no_repeats(exercises: list[PlanExercise]) -> list[PlanExercise]:
+    if len({e.exercise_id for e in exercises}) < len(exercises):
+        raise ValueError("exercício repetido no mesmo dia")
+    return exercises
+
+
+class PlanDay(BaseModel):
+    kind: Annotated[str, Field(pattern=f"^({'|'.join(MUSCLES)})$")]
+    exercises: Annotated[list[PlanExercise], Field(min_length=1, max_length=20), AfterValidator(_no_repeats)]
+
+
+class Questions(BaseModel):
+    model_config = {"json_schema_extra": {"examples": [{"answers": {
+        "goal": "muscle", "level": "returning", "days": 4, "place": "gym", "focus": ["biceps"], "sex": "male",
+        "age": 25, "weight_kg": 70, "health_alert": False}}]}}  # fmt: skip
+
+    answers: Answers
+    refused: Annotated[dict[int, Reason], Field(max_length=200)] = {}
+
+
+class Draft(Questions):
+    """The answers and the plan that came out of them. It lives in the person's phone until they save it."""
+
+    days: Annotated[list[PlanDay], Field(min_length=2, max_length=6)]
+
+
+class Swap(Draft):
+    exercise_id: int
+    reason: Reason
+    all_equipment: bool = False
+    new_exercise_id: int | None = None  # empty: the app chooses
+
+
+def get_exercises(db: Db) -> list[dict]:
+    return db.execute("select * from exercises order by id").fetchall()
+
+
+def with_reps(days: list[dict], exercises: list[dict], goal: str) -> list[dict]:
+    """The range of each exercise. It always comes from here, never from what the phone sent."""
+    ranges = {e["id"]: reps(e, goal) for e in exercises}
+    return [
+        {
+            "kind": day["kind"],
+            "exercises": [
+                {"exercise_id": e["exercise_id"], "sets": e["sets"], "min_reps": low, "max_reps": high}
+                for e in day["exercises"]
+                for low, high in [ranges[e["exercise_id"]]]
+            ],
+        }
+        for day in days
+    ]
+
+
+def check_ids(draft: Draft, exercises: list[dict]) -> None:
+    known = {e["id"] for e in exercises}
+    if not known.issuperset({e.exercise_id for day in draft.days for e in day.exercises} | draft.refused.keys()):
+        raise HTTPException(422, "Tem um exercício que a Consta não conhece.")
+
+
+@router.get("/exercises")
+def list_exercises(db: Db):
+    """Every exercise, with its study and how to do it."""
+    return get_exercises(db)
+
+
+@router.post("/plans/preview")
+def preview(questions: Questions, db: Db):
+    """The plan for these answers. Nothing is saved, so it needs no account."""
+    exercises = get_exercises(db)
+    answers = questions.answers.model_dump()
+    return with_reps(build_plan(answers, exercises, questions.refused), exercises, answers["goal"])
+
+
+@router.post("/plans/swap")
+def swap_exercise(change: Swap, db: Db):
+    """One tap: takes the exercise out of the week, puts the best one in its place and remembers why."""
+    exercises = get_exercises(db)
+    check_ids(change, exercises)
+    draft = change.model_dump(include={"answers", "refused", "days"})
+    goal = draft["answers"]["goal"]
+    if not any(e.exercise_id == change.exercise_id for day in change.days for e in day.exercises):
+        raise HTTPException(404, "Esse exercício não está na sua ficha.")
+    tap = change.model_dump(include={"exercise_id", "reason", "all_equipment", "new_exercise_id"})
+    try:
+        draft, changes = swap(draft, tap, exercises, lambda old, found: _ask_ai(db, old, found, goal))
+    except LookupError:
+        if change.new_exercise_id is not None:
+            raise HTTPException(422, "Esse exercício não serve pra essa troca.") from None
+        raise HTTPException(409, "Não sobrou outro exercício pra esse músculo.") from None
+    return {
+        "changes": changes,
+        "missing_equipment": sorted(draft["answers"]["missing_equipment"]),
+        "refused": draft["refused"],
+        "days": with_reps(draft["days"], exercises, goal),
     }
-    # What was missing in the gym says nothing about home, and the other way around.
-    db.execute(
-        """delete from refused_exercises r using profiles p
-           where r.user_id = %(user_id)s and r.reason = 'missing' and p.user_id = r.user_id and p.place <> %(place)s""",
-        row,
-    )
-    return db.execute(
-        """insert into profiles (user_id, goal, focus, level, place, weekdays, sex, birth_date, weight_kg, pain_areas,
-                                 missing_equipment, needs_clearance)
-           values (%(user_id)s, %(goal)s, %(focus)s, %(level)s, %(place)s, %(weekdays)s, %(sex)s, %(birth_date)s,
-                   %(weight_kg)s, %(pain_areas)s, %(missing_equipment)s, %(needs_clearance)s)
-           on conflict (user_id) do update set
-             goal = excluded.goal, focus = excluded.focus, level = excluded.level, place = excluded.place,
-             weekdays = excluded.weekdays, sex = excluded.sex, birth_date = excluded.birth_date, weight_kg = excluded.weight_kg,
-             pain_areas = excluded.pain_areas, missing_equipment = excluded.missing_equipment,
-             needs_clearance = excluded.needs_clearance, updated_at = now(),
-             -- A doctor's clearance only survives while the reason for it is still there.
-             cleared_at = case when excluded.needs_clearance then profiles.cleared_at end
-           returning *""",
-        row,
-    ).fetchone()
 
 
-@router.post("/me/clearance", status_code=204)
-def confirm_clearance(user: User, db: Db):
-    """The person says a doctor cleared them to train."""
-    db.execute("update profiles set cleared_at = now() where user_id = %s and needs_clearance", [user["id"]])
-
-
-def get_profile(db: Db, user_id: int) -> dict:
-    profile = db.execute("select * from profiles where user_id = %s", [user_id]).fetchone()
-    if not profile:
-        raise HTTPException(409, "Responde as perguntas primeiro.")
-    return profile
-
-
-@router.post("/plans", status_code=201)
-def create_plan(user: User, db: Db):
-    db.execute("select from users where id = %s for update", [user["id"]])  # two clicks wait in line
-    profile = get_profile(db, user["id"])
-    if profile["needs_clearance"] and not profile["cleared_at"]:
-        raise HTTPException(403, "Antes da ficha, confirma que um médico liberou você pra treinar.")
-
-    refused = db.execute("select exercise_id from refused_exercises where user_id = %s", [user["id"]])
-    refused = {row["exercise_id"] for row in refused}
-    days = build_plan(profile, db.execute("select * from exercises order by id").fetchall(), refused)
-    db.execute("update plans set active = false where user_id = %s and active", [user["id"]])
-    plan = db.execute("insert into plans (user_id, made_by) values (%s, 'rules') returning id", [user["id"]]).fetchone()
-    rows = []
-    for day in days:
-        saved = db.execute(
-            "insert into plan_days (plan_id, weekday, kind) values (%s, %s, %s) returning id",
-            [plan["id"], day["weekday"], day["kind"]],
-        ).fetchone()
-        rows += [e | {"day": saved["id"], "position": n} for n, e in enumerate(day["exercises"], 1)]
-    # One batch: a trip to the database per exercise took 5 s with the database far away.
-    db.cursor().executemany(
-        """insert into plan_exercises (plan_day_id, position, exercise_id, sets, min_reps, max_reps)
-           values (%(day)s, %(position)s, %(exercise_id)s, %(sets)s, %(min_reps)s, %(max_reps)s)""",
-        rows,
-    )
-    return current_plan(user, db)
-
-
-@router.get("/plans/current")
-def current_plan(user: User, db: Db):
-    plan = db.execute(
-        "select id, made_by, created_at from plans where user_id = %s and active", [user["id"]]
-    ).fetchone()
-    if not plan:
-        raise HTTPException(404, "Você ainda não tem ficha.")
-    plan["days"] = db.execute(
-        """select d.id, d.weekday, d.kind,
-                  json_agg(json_build_object('id', e.id, 'name', e.name, 'muscle', e.muscle, 'equipment', e.equipment,
-                           'sets', x.sets, 'min_reps', x.min_reps, 'max_reps', x.max_reps, 'grade', e.grade,
-                           'why', e.why, 'source', e.source, 'source_url', e.source_url) order by x.position) as exercises
-           from plan_days d join plan_exercises x on x.plan_day_id = d.id join exercises e on e.id = x.exercise_id
-           where d.plan_id = %s group by d.id order by d.weekday""",
-        [plan["id"]],
-    ).fetchall()
-    return plan
+def _ask_ai(db: Db, old: dict, found: list[dict], goal: str) -> dict:
+    """Each question goes to the AI once and the answer serves everyone. If it fails, the rules' first choice."""
+    text = ai.question(old, found, goal)
+    key = sha256((ai.MODEL + ai.RULES + text).encode()).digest()
+    saved = db.execute("select exercise_id from swap_advice where question = %s", [key]).fetchone()
+    chosen = saved["exercise_id"] if saved else ai.ask(text, [e["id"] for e in found])
+    if chosen and not saved:
+        db.execute("insert into swap_advice values (%s, %s) on conflict do nothing", [key, chosen])
+    return next((e for e in found if e["id"] == chosen), found[0])

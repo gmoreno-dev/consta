@@ -14,8 +14,10 @@ load_dotenv()
 
 
 @pytest.fixture(autouse=True)
-def no_ai(monkeypatch):
-    monkeypatch.delenv("GROQ_API_KEY", raising=False)  # a test never spends the free questions
+def nothing_outside(monkeypatch):
+    for key in ("GROQ_API_KEY", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "RESEND_API_KEY", "MAIL_FROM", "VAPID_PRIVATE_KEY"):
+        monkeypatch.delenv(key, raising=False)  # a test never spends anyone's quota
+    monkeypatch.setenv("SITE_URL", "https://consta.test")
 
 
 @pytest.fixture
@@ -37,16 +39,41 @@ def client(conn):
     app.dependency_overrides.clear()
 
 
-ACCOUNT = {"name": "Ana", "email": "ana@consta.app", "password": "senha-boa-123", "consent": True}
+@pytest.fixture
+def names(conn):
+    """The exercises by name, to read the tests without numbers."""
+    return {e["name"]: e for e in conn.execute("select * from exercises").fetchall()}
+
+
+ACCOUNT = {"email": "ana@consta.app", "password": "senha-boa-123"}
 ANSWERS = {
-    "goal": "muscle", "level": "trained", "place": "gym", "weekdays": [0, 1, 2, 3, 4], "sex": "male",
+    "goal": "muscle", "level": "trained", "days": 5, "place": "gym", "focus": [], "missing_equipment": [], "sex": "male",
     "age": 25, "weight_kg": 70, "pain_areas": [], "health_alert": False,
 }  # fmt: skip
 
 
+def new_draft(client, **changes):
+    """What the phone keeps after the questions."""
+    questions = {"answers": ANSWERS | changes, "refused": {}}
+    answer = client.post("/plans/preview", json=questions)
+    assert answer.status_code == 200, answer.text
+    return questions | {"days": answer.json()}
+
+
+def save(client, draft):
+    answer = client.put("/me/plan", json=draft)
+    assert answer.status_code == 204, answer.text
+    return client.get("/me").json()
+
+
+def sign_up(client, email=ACCOUNT["email"]):
+    client.cookies.clear()
+    assert client.post("/users", json=ACCOUNT | {"email": email}).status_code == 201
+    return client
+
+
 @pytest.fixture
 def person(client):
-    """A client already signed up, with the questions answered."""
-    assert client.post("/users", json=ACCOUNT).status_code == 201
-    assert client.put("/me/profile", json=ANSWERS).status_code == 200
+    """A client already signed up, with a plan saved."""
+    save(sign_up(client), new_draft(client))
     return client

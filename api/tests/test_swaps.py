@@ -4,15 +4,27 @@ import httpx2
 import pytest
 
 from app import ai
-from tests.conftest import ACCOUNT, ANSWERS
+from tests.conftest import new_draft
 
 
-def in_plan(plan):
-    return {e["name"]: e for d in plan["days"] for e in d["exercises"]}
+def in_plan(draft):
+    return [e["exercise_id"] for d in draft["days"] for e in d["exercises"]]
 
 
-def week(plan, muscle):
-    return sum(e["sets"] for d in plan["days"] for e in d["exercises"] if e["muscle"] == muscle)
+def week(draft, names, muscle):
+    ids = {e["id"] for e in names.values() if e["muscle"] == muscle}
+    return sum(e["sets"] for d in draft["days"] for e in d["exercises"] if e["exercise_id"] in ids)
+
+
+def tap(client, draft, exercise, reason="missing", **more):
+    return client.post("/plans/swap", json=draft | {"exercise_id": exercise["id"], "reason": reason} | more)
+
+
+def after(draft, answer):
+    """The phone's part: puts the answer in the draft."""
+    new = answer.json()
+    answers = draft["answers"] | {"missing_equipment": new["missing_equipment"]}
+    return {"answers": answers, "refused": new["refused"], "days": new["days"]}
 
 
 @pytest.fixture
@@ -36,123 +48,90 @@ def groq(monkeypatch):
     return fake
 
 
-def swap(person, exercise_id, reason="missing", **more):
-    return person.post("/plans/current/swaps", json={"exercise_id": exercise_id, "reason": reason} | more)
-
-
 @pytest.mark.parametrize("reason", ["missing", "unwanted"])
-def test_one_tap_swaps_and_remembers(person, reason):
-    before = person.post("/plans").json()
-    old = in_plan(before)["Cadeira flexora"]["id"]
-    answer = swap(person, old, reason).json()
-    assert answer["changes"] == [{"old": "Cadeira flexora", "new": "Mesa flexora", "same_movement": True}]
-    after = answer["plan"]
-    assert "Cadeira flexora" not in in_plan(after) and "Mesa flexora" in in_plan(after)
-    assert week(after, "hamstrings") == week(before, "hamstrings")
-    assert swap(person, old).status_code == 404  # it already left the plan
-    assert "Cadeira flexora" not in in_plan(person.post("/plans").json())  # nor does it come back in the next one
-    assert person.get("/me/export").json()["refused_exercises"] == [{"name": "Cadeira flexora", "reason": reason}]
+def test_one_tap_swaps_and_remembers(client, names, reason):
+    before = new_draft(client)
+    old, new = names["Cadeira flexora"], names["Mesa flexora"]
+    answer = tap(client, before, old, reason)
+    assert answer.json()["changes"] == [{"old": old["id"], "new": new["id"]}]
+    draft = after(before, answer)
+    assert old["id"] not in in_plan(draft) and new["id"] in in_plan(draft)
+    assert week(draft, names, "hamstrings") == week(before, names, "hamstrings")
+    assert draft["refused"] == {str(old["id"]): reason}
+    assert tap(client, draft, old).status_code == 404  # it already left the plan
+    again = client.post("/plans/preview", json={"answers": before["answers"], "refused": draft["refused"]}).json()
+    assert old["id"] not in in_plan({"days": again})  # nor does it come back in the next one
 
 
-def test_gym_without_cables_is_one_tap(person):
-    before = person.post("/plans").json()
-    cables = [e["name"] for e in in_plan(before).values() if e["equipment"] == "cable"]
-    assert len(cables) > 2
-    answer = swap(person, in_plan(before)[cables[0]]["id"], all_equipment=True).json()
-    assert sorted(c["old"] for c in answer["changes"]) == sorted(cables)
-    for plan in (answer["plan"], person.post("/plans").json()):
-        assert "cable" not in {e["equipment"] for e in in_plan(plan).values()}
-        assert [week(plan, m) for m in ("back", "triceps", "chest")] == [week(before, m) for m in ("back", "triceps", "chest")]
+def test_gym_without_cables_is_one_tap(client, names):
+    before = new_draft(client)
+    cables = {e["id"] for e in names.values() if e["equipment"] == "cable"}
+    leaving = cables & set(in_plan(before))
+    assert len(leaving) > 2
+    answer = tap(client, before, names["Puxada na frente"], all_equipment=True)
+    assert {c["old"] for c in answer.json()["changes"]} == leaving
+    draft = after(before, answer)
+    again = {"days": client.post("/plans/preview", json={"answers": draft["answers"]}).json()}
+    for plan in (draft, again):
+        assert not cables & set(in_plan(plan))
+        assert [week(plan, names, m) for m in ("back", "triceps")] == [week(before, names, m) for m in ("back", "triceps")]
 
 
-def test_wrong_tap_can_be_undone(person):
-    before = person.post("/plans").json()
-    curl = in_plan(before)["Cadeira flexora"]["id"]
-    assert person.post("/plans/current/undo").status_code == 404
-    for tap in ({}, {"reason": "unwanted"}, {"exercise_id": in_plan(before)["Puxada na frente"]["id"], "all_equipment": True}):
-        assert swap(person, **({"exercise_id": curl} | tap)).status_code == 200
-        assert person.post("/plans/current/undo").json() == before
-        assert person.get("/me/export").json()["refused_exercises"] == []
-        assert person.get("/me").json()["profile"]["missing_equipment"] == []
-    assert person.post("/plans/current/undo").status_code == 404
+def test_choosing_a_refused_one_brings_it_back(client, names):
+    before = new_draft(client)
+    seated, stiff = names["Cadeira flexora"], names["Stiff"]
+    draft = after(before, tap(client, before, seated, all_equipment=True))  # no machines at all
+    draft = after(draft, tap(client, draft, stiff, "unwanted", new_exercise_id=seated["id"]))
+    assert seated["id"] in in_plan(draft) and draft["answers"]["missing_equipment"] == []
 
 
-def test_choosing_a_refused_one_brings_it_back(person):
-    plan = in_plan(person.post("/plans").json())
-    seated, stiff = plan["Cadeira flexora"]["id"], plan["Stiff"]["id"]
-    swap(person, seated, all_equipment=True)  # no machines at all
-    options = person.get(f"/exercises/{stiff}/swaps").json()
-    assert options[-1]["refused"] and options[-1]["name"] in ("Cadeira flexora", "Mesa flexora")
-    after = swap(person, stiff, "unwanted", new_exercise_id=seated).json()["plan"]
-    assert "Cadeira flexora" in in_plan(after)
-    assert person.get("/me").json()["profile"]["missing_equipment"] == []
+def test_swapping_for_one_already_in_the_day_joins_the_sets(client, names):
+    before = new_draft(client)
+    extension = names["Cadeira extensora"]
+    day = next(d for d in before["days"] if extension["id"] in [e["exercise_id"] for e in d["exercises"]])
+    quads = {e["id"] for e in names.values() if e["muscle"] == "quads"} - {extension["id"]}
+    other = next(e for e in day["exercises"] if e["exercise_id"] in quads)
+    draft = after(before, tap(client, before, extension, new_exercise_id=other["exercise_id"]))
+    assert week(draft, names, "quads") == week(before, names, "quads")
+    joined = draft["days"][before["days"].index(day)]["exercises"]
+    assert len(joined) == len(day["exercises"]) - 1
 
 
-def test_swapping_for_one_already_in_the_day_joins_the_sets(person):
-    before = person.post("/plans").json()
-    day = next(d for d in before["days"] if "Cadeira extensora" in {e["name"] for e in d["exercises"]})
-    extension = in_plan({"days": [day]})["Cadeira extensora"]
-    other = next(e for e in day["exercises"] if e["muscle"] == "quads" and e["id"] != extension["id"])
-    after = swap(person, extension["id"], new_exercise_id=other["id"]).json()["plan"]
-    assert week(after, "quads") == week(before, "quads")
-    same_day = next(d for d in after["days"] if d["id"] == day["id"])
-    assert in_plan({"days": [same_day]})[other["name"]]["sets"] == extension["sets"] + other["sets"]
-    assert person.post("/plans/current/undo").json() == before
+@pytest.mark.parametrize("new", ["Agachamento livre", "Supino reto"])
+def test_refuses_swaps_that_make_no_sense(client, names, new):
+    answer = tap(client, new_draft(client), names["Supino reto"], new_exercise_id=names[new]["id"])
+    assert answer.status_code == 422
 
 
-@pytest.mark.parametrize("new", ["Agachamento livre", "Supino reto", None])
-def test_refuses_swaps_that_make_no_sense(person, new):
-    plan = in_plan(person.post("/plans").json())
-    new_id = plan[new]["id"] if new else 999999
-    assert swap(person, plan["Supino reto"]["id"], new_exercise_id=new_id).status_code == 422
+def test_swaps_respect_the_pain(client, names):
+    draft = new_draft(client, pain_areas=["shoulder"])
+    answer = tap(client, draft, names["Supino reto"], new_exercise_id=names["Supino inclinado"]["id"])
+    assert answer.status_code == 422
 
 
-def test_options_respect_the_pain(person):
-    person.put("/me/profile", json=ANSWERS | {"pain_areas": ["shoulder"]})
-    bench = in_plan(person.post("/plans").json())["Supino reto"]["id"]
-    assert "Supino inclinado" not in {e["name"] for e in person.get(f"/exercises/{bench}/swaps").json()}
-    assert person.get("/exercises/999999/swaps").status_code == 404
-
-
-def test_says_so_when_nothing_is_left(person):
-    person.post("/plans")
+def test_says_so_when_nothing_is_left(client, names):
+    draft = new_draft(client)
+    shoulders = {e["id"]: e for e in names.values() if e["muscle"] == "shoulders"}
     for _ in range(12):
-        shoulders = [e for e in in_plan(person.get("/plans/current").json()).values() if e["muscle"] == "shoulders"]
-        answer = swap(person, shoulders[0]["id"], "unwanted")
+        answer = tap(client, draft, next(shoulders[n] for n in in_plan(draft) if n in shoulders), "unwanted")
         if answer.status_code == 409:
             break
+        draft = after(draft, answer)
     assert answer.status_code == 409 and "Não sobrou" in answer.json()["detail"]
 
 
-def test_moving_home_forgets_what_the_gym_did_not_have(person):
-    plan = in_plan(person.post("/plans").json())
-    swap(person, plan["Leg press"]["id"])
-    swap(person, plan["Stiff"]["id"], "unwanted")
-    person.put("/me/profile", json=ANSWERS | {"place": "home_dumbbells"})
-    assert person.get("/me/export").json()["refused_exercises"] == [{"name": "Stiff", "reason": "unwanted"}]
-
-
-def test_nobody_undoes_someone_elses_swap(person):
-    swap(person, in_plan(person.post("/plans").json())["Leg press"]["id"])
-    person.cookies.clear()
-    person.post("/users", json=ACCOUNT | {"email": "outra@consta.app"})
-    assert person.post("/plans/current/undo").status_code == 404
-
-
-def test_ai_chooses_once_and_everyone_gets_the_answer(person, groq):
-    old = in_plan(person.post("/plans").json())["Leg press"]["id"]
-    pick = next(e for e in person.get(f"/exercises/{old}/swaps").json() if e["name"] == "Afundo")
-    groq.answer = json.dumps({"id": pick["id"]})
+def test_ai_chooses_once_and_everyone_gets_the_answer(client, names, groq):
+    groq.answer = json.dumps({"id": names["Afundo"]["id"]})
     for _ in range(2):
-        assert swap(person, old).json()["changes"][0]["new"] == "Afundo"
-        person.post("/plans/current/undo")
+        answer = tap(client, new_draft(client), names["Leg press"])
+        assert answer.json()["changes"][0]["new"] == names["Afundo"]["id"]
     assert len(groq.asked) == 1
     sent = json.dumps(groq.asked[0]["json"], ensure_ascii=False)
-    assert ACCOUNT["name"] not in sent and ACCOUNT["email"] not in sent
+    assert "70" not in sent and "25" not in sent  # neither the weight nor the age
 
 
-def test_ai_is_not_asked_when_many_leave_at_once(person, groq):
-    swap(person, in_plan(person.post("/plans").json())["Puxada na frente"]["id"], all_equipment=True)
+def test_ai_is_not_asked_when_many_leave_at_once(client, names, groq):
+    tap(client, new_draft(client), names["Puxada na frente"], all_equipment=True)
     assert groq.asked == []
 
 
@@ -169,14 +148,13 @@ def test_ai_is_not_asked_when_many_leave_at_once(person, groq):
         '{"id": [1]}',
     ],
 )
-def test_rules_take_over_when_the_ai_fails(person, groq, answer):
+def test_rules_take_over_when_the_ai_fails(client, names, groq, answer):
     groq.answer = answer
-    old = in_plan(person.post("/plans").json())["Leg press"]["id"]
-    assert swap(person, old).json()["changes"][0]["new"] == "Agachamento livre"
+    new = tap(client, new_draft(client), names["Leg press"]).json()["changes"][0]["new"]
+    assert new == names["Agachamento livre"]["id"]
 
 
-def test_ai_never_sees_what_needs_the_missing_gear(person, groq):
-    pulldown = in_plan(person.post("/plans").json())["Puxada na frente"]["id"]
-    swap(person, pulldown)
+def test_ai_never_sees_what_needs_the_missing_gear(client, names, groq):
+    tap(client, new_draft(client), names["Puxada na frente"])
     options = json.loads(groq.asked[0]["json"]["messages"][1]["content"])["opcoes"]
     assert options and "polia" not in {e["aparelho"] for e in options}

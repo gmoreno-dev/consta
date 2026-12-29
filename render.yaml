@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: consta-api
+    runtime: python
+    plan: free
+    region: virginia
+    rootDir: api
+    buildCommand: pip install -r requirements.txt && python migrate.py
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SITE_URL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
