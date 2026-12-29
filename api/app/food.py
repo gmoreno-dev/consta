@@ -120,7 +120,7 @@ def menu(ask: Ask):
 def taste(said: Taste, _: User):
     """What a picky eater writes, turned into the foods of the list. The words are not kept."""
     # shortcut: nothing stops one person from spending the 100 questions of the day, count them when that happens
-    found = ai.taste(said.text, {food: f["name"] for food, f in FOODS.items()})
+    found = ai.taste(said.text, FOODS)
     if not found:
         raise HTTPException(503, "Não consegui ler agora. Marca na lista, que dá no mesmo.")
     return found

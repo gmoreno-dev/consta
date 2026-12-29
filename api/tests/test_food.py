@@ -183,6 +183,7 @@ def test_the_words_of_the_person_become_choices(person, monkeypatch):
     monkeypatch.setattr(ai, "_groq", lambda rules, text, schema: seen.append((text, schema)) or answer)
     assert person.post("/food/taste", json=said).json() == {"likes": ["arroz", "ovo"], "dislikes": ["peixe", "atum"], "only": True}
     assert said["text"] in seen[0][0] and "ana@consta.app" not in seen[0][0]
+    assert all(f'"{food}": "{f["name"]}"' in seen[0][0] for food, f in FOODS.items())
     monkeypatch.setattr(ai, "_groq", lambda *_: {"come": [], "nao_come": [], "so_isso": False})
     assert person.post("/food/taste", json=said).status_code == 503
 
