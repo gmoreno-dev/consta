@@ -630,11 +630,14 @@ html {
   color: inherit;
   font-size: 17px;
 }
-.app .sheet .meal-name {
+.app .sheet p.meal-name {
   font: 700 22px/1.2 var(--serif);
 }
-.app .sheet .fine {
+.app .sheet p.fine {
   font-size: 14px;
+}
+.sheet .pairs {
+  margin-bottom: 14px;
 }
 .sheet .stack button {
   min-height: 62px;
