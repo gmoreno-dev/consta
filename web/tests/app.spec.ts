@@ -108,14 +108,18 @@ test('each exercise says how to do it and shows the study', async ({ page }) => 
   await checkScreen(page)
 })
 
-test('without internet the last question waits and says why', async ({ page }) => {
-  await page.route('**/api/plans/preview', (route) => route.abort())
-  const waiting = answer(page).catch(() => {})
-  await expect(page.getByRole('alert')).toHaveText(/Confere sua internet/, { timeout: 15_000 })
-  await page.unroute('**/api/plans/preview')
-  await button(page, 'Nenhum desses').click()
-  await waiting
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sua ficha tá pronta.')
+test.describe('with the API out of reach', () => {
+  test.use({ serviceWorkers: 'block' }) // in Safari, what passes near the worker cannot be faked
+
+  test('without internet the last question waits and says why', async ({ page }) => {
+    await page.route('**/api/plans/preview', (route) => route.abort())
+    const waiting = answer(page).catch(() => {})
+    await expect(page.getByRole('alert')).toHaveText(/Confere sua internet/, { timeout: 15_000 })
+    await page.unroute('**/api/plans/preview')
+    await button(page, 'Nenhum desses').click()
+    await waiting
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sua ficha tá pronta.')
+  })
 })
 
 test.describe('with an account', () => {
