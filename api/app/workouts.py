@@ -7,8 +7,8 @@ from pydantic import AfterValidator, BaseModel, Field
 
 from app.account import User
 from app.db import Db
+from app.food import Slot
 from app.me import get_profile, plan_days
-from app.meals import Slot
 
 router = APIRouter()
 

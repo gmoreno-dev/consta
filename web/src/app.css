@@ -148,6 +148,7 @@ html {
   padding: 12px 14px;
   border-radius: 12px;
   background: #fff;
+  color: var(--forest);
   font-size: 16px;
   line-height: 1.4;
 }
@@ -988,6 +989,150 @@ html {
   border: 0;
   color: var(--yellow);
 }
+.invite {
+  margin-top: 16px;
+}
+.habits .invite h4 {
+  margin: 0;
+  color: inherit;
+  font: 700 22px/1.15 var(--serif);
+}
+.habits .invite p {
+  margin-top: 6px;
+  color: inherit;
+  font-size: 16px;
+}
+
+/* The food */
+.food > .button {
+  margin-bottom: 24px;
+}
+.food .studies,
+.questions-page .studies {
+  margin-top: 18px;
+}
+.food .paper-box {
+  margin: 18px 0;
+}
+.food .paper-box h2 {
+  margin: 0 0 6px;
+  font: 700 22px/1.15 var(--serif);
+}
+.food .paper-box .quiet {
+  margin-top: 12px;
+  color: var(--ink);
+}
+.food h2 {
+  margin-top: 26px;
+}
+.food .outlined {
+  margin-top: 16px;
+}
+.food .fine {
+  margin-top: 12px;
+  color: var(--soft);
+}
+.scale {
+  margin: 14px 0 18px;
+  color: var(--soft);
+}
+.days button {
+  min-width: 0;
+  padding: 0;
+  font: 700 15px/1 var(--sans);
+}
+.foods {
+  margin: 20px 0 0;
+  padding: 0;
+  border: 0;
+}
+.foods legend {
+  padding: 0;
+  font-weight: 700;
+}
+.chip[aria-pressed='true'] {
+  border-color: var(--yellow);
+  background: var(--yellow);
+  color: var(--forest);
+}
+.words {
+  margin-top: 18px;
+}
+.words label {
+  font-weight: 700;
+}
+.words textarea {
+  display: block;
+  width: 100%;
+  margin: 8px 0 10px;
+  padding: 12px 14px;
+  border: 2px solid var(--edge);
+  border-radius: 12px;
+  background: var(--panel);
+  color: inherit;
+  font: 400 17px/1.4 var(--sans);
+  resize: vertical;
+}
+.words textarea::placeholder {
+  color: #7fa596;
+}
+.words [role='status'] {
+  margin-top: 8px;
+  color: var(--yellow);
+}
+.questions-page main > .switch {
+  margin: 18px 0;
+}
+.parts {
+  margin: 4px 0 14px;
+}
+.parts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 62px;
+  border-top: 1px solid #cddad3;
+}
+.parts span {
+  flex: 1;
+  line-height: 1.3;
+  text-align: center;
+}
+.parts small {
+  display: block;
+  color: var(--ink);
+}
+.parts button {
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--forest);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+}
+.parts button:disabled {
+  background: #b9cbc3;
+  color: var(--forest);
+  cursor: default;
+}
+.gone {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.gone p {
+  width: 100%;
+  margin: 0;
+}
+.sheet .stack [aria-pressed='true'] {
+  background: var(--yellow);
+}
 .habits h4 {
   margin-top: 14px;
   color: var(--soft);
@@ -1689,7 +1834,7 @@ html {
   left: 0;
   z-index: 2;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   max-width: 560px;
   margin-inline: auto;
   padding: 6px 8px max(10px, env(safe-area-inset-bottom));
@@ -1785,6 +1930,7 @@ html {
     max-width: 1080px;
   }
   .plan,
+  .food:has(> div + div),
   .progress .columns {
     display: grid;
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
@@ -1807,6 +1953,12 @@ html {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
     gap: 24px;
     align-items: center;
+  }
+  .food:has(> div + div) > div + div {
+    padding-top: 40px;
+  }
+  .food:not(:has(> div + div)) {
+    max-width: 640px;
   }
   .settings {
     columns: 2;
@@ -1887,5 +2039,21 @@ html {
   }
   .app nav a:hover {
     color: #fff;
+  }
+}
+
+/* Five tabs and seven days on the smallest phones */
+@media (max-width: 359px) {
+  .app nav {
+    padding-inline: 2px;
+  }
+  .app nav a {
+    font-size: 12px;
+  }
+  .days {
+    gap: 4px;
+  }
+  .days button {
+    font-size: 13px;
   }
 }

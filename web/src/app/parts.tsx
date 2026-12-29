@@ -34,6 +34,21 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   )
 }
 
+/** An answer that can change: what it is, and a tap to change it. */
+export function Line({ name, value, onClick }: { name: string; value: string; onClick: () => void }) {
+  return (
+    <li>
+      <button type="button" onClick={onClick}>
+        <span>
+          <small>{name}</small>
+          <b>{value}</b>
+        </span>
+        <i>Mudar</i>
+      </button>
+    </li>
+  )
+}
+
 export type Notice = { text: string; undo?: () => void; more?: { label: string; run: () => void } }
 
 export function Toast({ notice, onClose }: { notice: Notice; onClose: () => void }) {

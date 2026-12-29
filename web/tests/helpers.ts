@@ -43,6 +43,25 @@ export async function saveAccount(page: Page, email = newEmail()) {
   return email
 }
 
+/** The eight questions about food, for who is already logged in. Ends in the week. */
+export async function makeFood(page: Page, { avoid = [], likes = [] }: { avoid?: string[]; likes?: string[] } = {}) {
+  const tap = (name: string | RegExp) => page.getByRole('button', { name, exact: true }).click()
+  await page.goto('/app#comida-1')
+  await page.getByLabel('Altura').fill('176')
+  await tap('Continuar')
+  await button(page, 'Sentado a maior parte').click()
+  await button(page, 'Subir no ritmo certo').click()
+  await tap('Nenhum desses')
+  for (const name of avoid) await tap(name)
+  await tap(avoid.length ? 'Continuar' : 'Posso comer de tudo')
+  for (const name of likes) await tap(name)
+  await tap(likes.length ? /^Só essas/ : 'Como de tudo')
+  await button(page, '4 vezes').click()
+  await button(page, 'Enjoo, quero variar').click()
+  await page.getByRole('heading', { name: 'Sua comida', exact: true }).waitFor()
+  await expect(async () => expect((await saved(page)).menu).toBeTruthy()).toPass()
+}
+
 export async function logIn(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Senha', { exact: true }).fill(password)

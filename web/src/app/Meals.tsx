@@ -1,9 +1,8 @@
 import { useState, type ReactNode } from 'react'
-import { api, type ApiError } from '../api'
-import { FOODS, KINDS, SLOTS, br, letter, mealProtein, mealsFor, portionsFor, portionText, proteinTarget, suggestMenu, toggle, toNumber, type Food, type Meal, type Menu, type Slot } from './data'
-import { Choice, Sheet, type Notice } from './parts'
-import { saveSettings } from './Reminders'
-import { getStore, saveLog, todayLog, useStore } from './store'
+import type { ApiError } from '../api'
+import { KINDS, SLOTS, br, letter, localDate, partText, proteinTarget, toNumber, total, usual, weekday, type Meal, type Slot } from './data'
+import { Sheet, type Notice } from './parts'
+import { askMenu, getStore, saveFood, saveLog, todayLog, useStore } from './store'
 import { Studies, Why } from './why'
 
 // Grams of protein in what people really eat: a 100 g fillet, 2 boiled eggs, a ladle of beans, a 200 ml glass.
@@ -16,12 +15,10 @@ const EXTRAS = [
   ['Whey', 24],
 ] as const
 
-/** The menu they chose, or the suggested one. */
-export function useMenu() {
-  const { catalog, settings, draft } = useStore()
-  const meals = catalog?.meals ?? []
-  const menu = settings.meals ?? (meals.length ? suggestMenu(meals, draft!.answers.weight_kg, settings.avoid) : undefined)
-  return { meals, menu, meal: (slot: Slot) => meals.find((meal) => meal.id === menu?.[slot].meal) }
+/** What goes at each time of this day. 0 is Monday. */
+export function useDay(day: number) {
+  const { menu } = useStore()
+  return Object.entries(menu?.days[day] ?? {}).map(([slot, n]) => ({ slot: slot as Slot, n, meal: menu!.options[slot as Slot]![n]! }))
 }
 
 function eat(grams: number, text: string, say: Props['say']) {
@@ -37,43 +34,54 @@ function mark(slot: Slot, grams: number | undefined) {
   saveLog({ protein_g: Math.min(Math.max(0, protein_g - before + (grams ?? 0)), 1000), eaten: grams === undefined ? rest : { ...rest, [slot]: grams } })
 }
 
+/** The meals of a day, one under the other. `today`: they can be marked. */
+export function MealRow({ slot, meal, today, onOpen }: { slot: Slot; meal: Meal; today: boolean; onOpen: () => void }) {
+  const store = useStore()
+  const { kcal, protein } = total(meal, store.catalog!.foods)
+  const eaten = today ? todayLog(store).eaten[slot] : undefined
+  return (
+    <>
+      <button type="button" className="what" onClick={onOpen}>
+        <b>{SLOTS[slot]}</b>
+        <small>
+          {meal.name}, {!store.food!.hide_kcal && `${br(kcal)} kcal e `}
+          {eaten ?? protein} g de proteína
+        </small>
+      </button>
+      {today && (
+        <button
+          type="button"
+          className="check"
+          aria-pressed={eaten !== undefined}
+          aria-label={`Comi: ${SLOTS[slot].toLowerCase()}`}
+          onClick={() => mark(slot, eaten === undefined ? protein : undefined)}
+        >
+          Comi
+        </button>
+      )}
+    </>
+  )
+}
+
 type Props = { go: (to: string) => void; say: (notice?: Notice) => void; day: number; trained: boolean; onStart: () => void }
 
 /** The day in order: what to eat, when to train and when to stop. */
 export function DayLine({ go, say, day, trained, onStart }: Props) {
   const store = useStore()
-  const { draft, settings } = store
+  const { draft, settings, menu } = store
   const log = todayLog(store)
-  const { menu, meal } = useMenu()
   const [open, setOpen] = useState<Slot>()
   const [typing, setTyping] = useState(false)
   const target = proteinTarget(draft!.answers.weight_kg)
   const kilos = br(draft!.answers.weight_kg)
   const { hours, remind_hour } = settings
+  const today = weekday(localDate())
 
-  const rows: { hour: number; key: string; row: ReactNode }[] = (Object.keys(SLOTS) as Slot[]).flatMap((slot) => {
-    const chosen = meal(slot)
-    if (!chosen || !menu) return []
-    const grams = mealProtein(chosen, menu[slot].portions)
-    const done = log.eaten[slot] !== undefined
-    return {
-      hour: hours[slot],
-      key: slot,
-      row: (
-        <>
-          <button type="button" className="what" onClick={() => setOpen(slot)}>
-            <b>{SLOTS[slot]}</b>
-            <small>
-              {chosen.name}, {log.eaten[slot] ?? grams} g
-            </small>
-          </button>
-          <button type="button" className="check" aria-pressed={done} aria-label={`Comi: ${SLOTS[slot].toLowerCase()}`} onClick={() => mark(slot, done ? undefined : grams)}>
-            Comi
-          </button>
-        </>
-      ),
-    }
-  })
+  const rows: { hour: number; key: string; row: ReactNode }[] = useDay(today).map(({ slot, meal }) => ({
+    hour: hours[slot],
+    key: slot,
+    row: <MealRow slot={slot} meal={meal} today onOpen={() => setOpen(slot)} />,
+  }))
   if (remind_hour !== null && (log.due || trained)) {
     rows.push({
       hour: remind_hour,
@@ -89,7 +97,7 @@ export function DayLine({ go, say, day, trained, onStart }: Props) {
       ),
     })
   }
-  if (!settings.hidden.includes('sleep')) {
+  if (menu && !settings.hidden.includes('sleep')) {
     rows.push({
       hour: hours.sleep,
       key: 'sleep',
@@ -106,7 +114,7 @@ export function DayLine({ go, say, day, trained, onStart }: Props) {
   return (
     <section>
       <h3>
-        Seu dia
+        {rows.length ? 'Seu dia' : 'Proteína'}
         <small aria-live="polite">
           {log.protein_g} de{' '}
           <Why
@@ -119,14 +127,25 @@ export function DayLine({ go, say, day, trained, onStart }: Props) {
         </small>
       </h3>
       <progress max={target} value={Math.min(log.protein_g, target)} aria-label="Proteína de hoje" />
-      <ol className="day-line">
-        {rows.map(({ hour, key, row }) => (
-          <li key={key} className={key}>
-            <span className="hour">{hour}h</span>
-            {row}
-          </li>
-        ))}
-      </ol>
+      {rows.length > 0 && (
+        <ol className="day-line">
+          {rows.map(({ hour, key, row }) => (
+            <li key={key} className={key}>
+              <span className="hour">{hour}h</span>
+              {row}
+            </li>
+          ))}
+        </ol>
+      )}
+      {!menu && (
+        <div className="paper-box invite">
+          <h4>O que você vai comer hoje?</h4>
+          <p>Marca o que você come de boa, e o app monta a semana só com isso.</p>
+          <button type="button" className="dark" onClick={() => go('comida-1')}>
+            Montar minha comida
+          </button>
+        </div>
+      )}
       <h4>Comeu outra coisa?</h4>
       <div className="chips">
         {log.protein_g === 0 && log.protein_yesterday_g > 0 && (
@@ -143,7 +162,7 @@ export function DayLine({ go, say, day, trained, onStart }: Props) {
           Digitar
         </button>
       </div>
-      {open && <MealSheet slot={open} onClose={() => setOpen(undefined)} />}
+      {open && <MealSheet day={today} slot={open} onClose={() => setOpen(undefined)} say={say} />}
       {typing && (
         <Sheet title="Quanta proteína?" onClose={() => setTyping(false)}>
           <p>O número tá na embalagem, em gramas. Uma porção de carne do tamanho da sua mão tem uns 30.</p>
@@ -170,52 +189,65 @@ export function DayLine({ go, say, day, trained, onStart }: Props) {
   )
 }
 
-/** One meal: how much, another one in its place, and when. */
-function MealSheet({ slot, onClose }: { slot: Slot; onClose: () => void }) {
+/** One meal of one day: how much of each thing, another one in its place, and what never shows up again. */
+export function MealSheet({ day, slot, onClose, say }: { day: number; slot: Slot; onClose: () => void; say: Props['say'] }) {
   const store = useStore()
-  const { settings, draft } = store
-  const { meals, menu, meal } = useMenu()
+  const { foods } = store.catalog!
+  const food = store.food!
+  const menu = store.menu!
   const [choosing, setChoosing] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [problem, setProblem] = useState('')
-  const chosen = meal(slot)!
-  const { portions } = menu![slot]
-  const weight = draft!.answers.weight_kg
-  const done = todayLog(store).eaten[slot] !== undefined
+  const [gone, setGone] = useState<{ id: string; undo: () => void }>() // said here, because a message of the page would stay under the sheet
+  const options = menu.options[slot]!
+  const n = menu.days[day]![slot]!
+  const meal = options[n]!
+  const { kcal, protein } = total(meal, foods)
+  const today = day === weekday(localDate())
+  const done = today && todayLog(store).eaten[slot] !== undefined
+  const loved = food.loved.includes(meal.key)
 
-  function set(next: Meal, portions = portionsFor(next, weight)) {
-    saveSettings({ meals: { ...menu!, [slot]: { meal: next.id, portions } } })
-    if (done) mark(slot, mealProtein(next, portions)) // already eaten: the day follows the new number
+  function pick(index: number, meals = options) {
+    saveFood(food, { ...menu, options: { ...menu.options, [slot]: meals }, days: menu.days.map((d, i) => (i === day ? { ...d, [slot]: index } : d)) })
+    if (done) mark(slot, total(meals[index]!, foods).protein) // already eaten: the day follows the new number
     setChoosing(false)
-    setProblem('')
+    setGone(undefined)
   }
 
-  async function another() {
-    if (busy) return
-    setBusy(true)
-    setProblem('')
-    const keep = Object.values(menu!).map((pick) => pick.meal)
+  function another() {
+    const after = [...options.keys()].map((i) => (n + 1 + i) % options.length).filter((i) => i !== n)
+    pick(after.find((i) => options[i]!.main !== meal.main) ?? after[0] ?? n)
+  }
+
+  function portions(id: string, count: number) {
+    const parts = count ? meal.parts.map((part) => (part.food === id ? { ...part, n: count } : part)) : meal.parts.filter((part) => part.food !== id)
+    pick(n, options.map((option) => (option === meal ? { ...meal, parts } : option)))
+    if (!count) setGone({ id, undo: () => pick(n, options) })
+  }
+
+  async function never(id: string) {
+    onClose()
+    const { food, menu } = getStore()
+    const likes = (food!.likes ?? usual(foods, food!.avoid)).filter((other) => other !== id)
     try {
-      const { meal: id } = await api<{ meal: number }>('POST', '/meals/swap', { slot, meal: chosen.id, keep, avoid: settings.avoid })
-      set(meals.find((m) => m.id === id)!)
+      const next = { ...food!, likes }
+      saveFood(next, await askMenu(next, menu!.turn))
+      say({ text: `Pronto, a semana se refez sem ${foods[id]!.name}.`, undo: () => saveFood(food!, menu!) })
     } catch (error) {
-      const { status, message } = error as ApiError
-      setProblem(status === 0 ? 'Sem internet não dá pra pedir outra. Toca em “Deixa eu escolher”.' : message)
+      say({ text: (error as ApiError).message })
     }
-    setBusy(false)
   }
 
   if (choosing) {
     return (
-      <Sheet title={`O que vai no ${SLOTS[slot].toLowerCase()}?`} onClose={onClose}>
+      <Sheet title={`${SLOTS[slot]}: o que você quer?`} onClose={onClose}>
         <div className="stack">
-          {mealsFor(meals, slot, settings.avoid).map((option) => {
-            const count = portionsFor(option, weight)
+          {options.map((option, i) => {
+            const sum = total(option, foods)
             return (
-              <button key={option.id} type="button" onClick={() => set(option)}>
+              <button key={option.key} type="button" aria-pressed={i === n} onClick={() => pick(i)}>
                 <b>{option.name}</b>
                 <small>
-                  {portionText(option, count)}, {mealProtein(option, count)} g
+                  {!food.hide_kcal && `${br(sum.kcal)} kcal e `}
+                  {sum.protein} g de proteína
                 </small>
               </button>
             )
@@ -226,67 +258,76 @@ function MealSheet({ slot, onClose }: { slot: Slot; onClose: () => void }) {
   }
   return (
     <Sheet title={SLOTS[slot]} onClose={onClose}>
-      <p className="meal-name">{chosen.name}</p>
-      <div className="load">
-        <button type="button" aria-label="Uma porção a menos" disabled={portions <= 1} onClick={() => set(chosen, portions - 1)}>
-          −
-        </button>
-        <div>
-          <b>{mealProtein(chosen, portions)} g</b>
-          <small aria-live="polite">{portionText(chosen, portions)}</small>
-        </div>
-        <button type="button" aria-label="Uma porção a mais" disabled={portions >= chosen.most} onClick={() => set(chosen, portions + 1)}>
-          +
-        </button>
+      <p className="meal-name">{meal.name}</p>
+      <p aria-live="polite">
+        {!food.hide_kcal && `${br(kcal)} kcal e `}
+        {protein} g de proteína
+      </p>
+      <ul className="parts">
+        {meal.parts.map((part) => {
+          const { name, most, step, grams } = foods[part.food]!
+          return (
+            <li key={part.food}>
+              <button type="button" aria-label={`Menos ${name}`} disabled={meal.parts.length === 1 && part.n <= step} onClick={() => portions(part.food, part.n - step)}>
+                −
+              </button>
+              <span>
+                {partText(part, foods)}
+                <small>{name.startsWith('leite') ? `${part.n * grams} ml` : `${part.n * grams} g`}</small>
+              </span>
+              <button type="button" aria-label={`Mais ${name}`} disabled={part.n + step > most} onClick={() => portions(part.food, part.n + step)}>
+                +
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <div role="status">
+        {gone && (
+          <div className="gone">
+            <p>Tirei {foods[gone.id]!.name} dessa refeição.</p>
+            <button type="button" className="outlined" onClick={gone.undo}>
+              Desfazer
+            </button>
+            <button type="button" className="outlined" onClick={() => void never(gone.id)}>
+              Nunca mais quero {foods[gone.id]!.name}
+            </button>
+          </div>
+        )}
       </div>
-      <button
-        type="button"
-        className="button"
-        onClick={() => {
-          mark(slot, done ? undefined : mealProtein(chosen, portions))
-          onClose()
-        }}
-      >
-        {done ? 'Desmarcar' : 'Comi'}
-      </button>
-      <div className="pairs">
-        <button type="button" className="outlined" onClick={() => void another()}>
-          {busy ? 'Escolhendo...' : 'Não quero essa'}
+      {today && (
+        <button
+          type="button"
+          className="button"
+          onClick={() => {
+            mark(slot, done ? undefined : protein)
+            onClose()
+          }}
+        >
+          {done ? 'Desmarcar' : 'Comi'}
         </button>
-        <button type="button" className="outlined" onClick={() => setChoosing(true)}>
+      )}
+      <div className="pairs">
+        <button type="button" className="outlined" onClick={another} disabled={options.length < 2}>
+          Não quero essa
+        </button>
+        <button type="button" className="outlined" onClick={() => setChoosing(true)} disabled={options.length < 2}>
           Deixa eu escolher
         </button>
       </div>
-      <p className="warning" role="alert">
-        {problem}
-      </p>
+      <label className="switch">
+        <span>Adoro, quero ver mais vezes</span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={loved}
+          onChange={() => {
+            const others = food.loved.filter((key) => key !== meal.key)
+            saveFood({ ...food, loved: loved ? others : [...others, meal.key].slice(-40) }, menu)
+          }}
+        />
+      </label>
       <Studies topics={['meals']} />
-      <p className="fine">
-        É uma ideia pra somar proteína, com números da tabela TACO, da Unicamp. Não é dieta: pra isso, ou se você tem alergia ou
-        alguma doença, procura um nutricionista.
-      </p>
-    </Sheet>
-  )
-}
-
-/** What never shows up in the meals. */
-export function AvoidSheet({ onClose }: { onClose: () => void }) {
-  const { settings, catalog, draft } = useStore()
-  function change(food: Food) {
-    const avoid = toggle(settings.avoid, food)
-    const chosen: Menu | null = settings.meals && suggestMenu(catalog!.meals, draft!.answers.weight_kg, avoid, settings.meals)
-    saveSettings({ avoid, meals: chosen })
-  }
-  return (
-    <Sheet title="O que você não come?" onClose={onClose}>
-      <p>As sugestões de refeição mudam na hora.</p>
-      <div className="pairs">
-        {(Object.entries(FOODS) as [Food, string][]).map(([food, name]) => (
-          <Choice key={food} on={settings.avoid.includes(food)} onClick={() => change(food)}>
-            {name}
-          </Choice>
-        ))}
-      </div>
     </Sheet>
   )
 }

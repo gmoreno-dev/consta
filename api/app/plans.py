@@ -6,7 +6,7 @@ from pydantic import AfterValidator, BaseModel, Field
 
 from app import ai
 from app.db import Db
-from app.engine.meals import MEALS
+from app.engine.foods import FOODS
 from app.engine.plan import RULES, build_plan, reps
 from app.engine.sources import SOURCES
 from app.engine.split import MUSCLES
@@ -99,8 +99,8 @@ def check_ids(draft: Draft, exercises: list[dict]) -> None:
 
 @router.get("/catalog")
 def catalog(db: Db):
-    """What is the same for everyone: the exercises, the studies and the meals. The phone keeps it to work without internet."""
-    return {"exercises": get_exercises(db), "sources": SOURCES, "meals": MEALS, "rules": RULES}
+    """What is the same for everyone: the exercises, the studies and the foods. The phone keeps it to work without internet."""
+    return {"exercises": get_exercises(db), "sources": SOURCES, "foods": FOODS, "rules": RULES}
 
 
 @router.post("/plans/preview")

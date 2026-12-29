@@ -133,9 +133,10 @@ export function NotifyCard({ say }: { say: (notice?: Notice) => void }) {
 
 /** The hours of the day and which ones should call the person. */
 export function ReminderSheet({ onClose, say }: { onClose: () => void; say: (notice?: Notice) => void }) {
-  const { settings } = useStore()
+  const { settings, menu } = useStore()
   const { on, sheet } = useTurnOn(say)
   if (sheet) return sheet
+  const slots = (Object.keys(SLOTS) as Slot[]).filter((slot) => (menu ? menu.options[slot] : slot !== 'morning' && slot !== 'supper'))
   const { hours, hidden, remind, remind_hour } = settings
 
   function change(now: Partial<Settings>) {
@@ -170,8 +171,8 @@ export function ReminderSheet({ onClose, say }: { onClose: () => void; say: (not
       {!hidden.includes('protein') && (
         <>
           <h3>Refeições</h3>
-          {(Object.entries(SLOTS) as [Slot, string][]).map(([slot, name]) => (
-            <Hour key={slot} label={name} value={hours[slot]} onPick={(hour) => saveSettings({ hours: { ...hours, [slot]: hour! } })} />
+          {slots.map((slot) => (
+            <Hour key={slot} label={SLOTS[slot]} value={hours[slot]} onPick={(hour) => saveSettings({ hours: { ...hours, [slot]: hour! } })} />
           ))}
           {calls('protein', 'Me lembra de comer')}
         </>

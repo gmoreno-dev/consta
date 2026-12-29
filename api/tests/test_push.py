@@ -88,9 +88,15 @@ def test_meals(person, deliver, hour):
     person.put("/me/settings", json=settings)
     assert len(deliver()) == 1
     assert person.get("/me/reminder").json() == {"title": "Almoço", "body": "Hora de comer. Comeu? Marca com um toque."}
-    settings["meals"] = {slot: {"meal": 7, "portions": 2} for slot in ("breakfast", "lunch", "snack", "dinner")}
+    food = {"height_cm": 176, "activity": "sitting", "aim": "gain", "meals": 3}
+    menu = person.post("/food/menu", json={"person": {"sex": "male", "age": 25, "weight_kg": 70}, "food": food, "turn": 1}).json()
+    for day in menu["days"]:
+        day["lunch"] = 1
+    person.put("/me/food", json={"food": food, "menu": menu})
+    assert person.get("/me/reminder").json()["body"] == f"{menu['options']['lunch'][1]['name']}. Comeu? Marca com um toque."
+    settings["hours"] |= {"lunch": (hour + 5) % 24, "snack": hour}  # nothing at an hour this menu does not have
     person.put("/me/settings", json=settings)
-    assert person.get("/me/reminder").json()["body"] == "Arroz, feijão e frango. Comeu? Marca com um toque."
+    assert deliver() == [] and person.get("/me/reminder").json()["title"] == "Consta"
 
 
 @pytest.mark.parametrize("status,left", [(410, 0), (404, 0), (500, 1)])

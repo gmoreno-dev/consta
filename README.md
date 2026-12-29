@@ -1,8 +1,8 @@
 # Consta
 
-Treino com fonte. Monta a ficha de academia em 11 toques, sem conta, sugere refeições que somam a proteína do dia, avisa a hora e mostra de que estudo saiu cada número. Funciona no celular e no computador, e anota até sem internet.
+Treino com fonte. Monta a ficha de academia em 11 toques, sem conta, monta a semana de comida com o que a pessoa come, avisa a hora e mostra de que estudo saiu cada número. Funciona no celular e no computador, e anota até sem internet.
 
-As regras e as fontes estão em [docs/regras-e-fontes.md](docs/regras-e-fontes.md). Os estudos sobre cada exercício, em [docs/exercicios-e-fontes.md](docs/exercicios-e-fontes.md).
+As regras e as fontes estão em [docs/regras-e-fontes.md](docs/regras-e-fontes.md). Os estudos sobre cada exercício, em [docs/exercicios-e-fontes.md](docs/exercicios-e-fontes.md). Os de comida, em [docs/comida-e-fontes.md](docs/comida-e-fontes.md).
 
 ## Rodar no Windows
 
@@ -10,7 +10,7 @@ Precisa do Python 3.13 e do Node 22 ou mais novo. Copie `api/.env.example` para 
 
 | Variável | Liga | Onde pegar |
 |---|---|---|
-| `GROQ_API_KEY` | A IA nas trocas. Sem ela, as regras escolhem | console.groq.com |
+| `GROQ_API_KEY` | A IA nas trocas e em ler o que a pessoa escreve que come. Sem ela, as regras escolhem e a pessoa marca na lista | console.groq.com |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Entrar com o Google | console.cloud.google.com, em Clientes, tipo Aplicativo da Web, com o redirecionamento `SITE_URL/api/google/callback` |
 | `RESEND_API_KEY`, `MAIL_FROM` | "Esqueci a senha" por e-mail | resend.com, com um domínio confirmado |
 | `VAPID_PRIVATE_KEY` | Lembretes no celular | O Render cria sozinho. No PC fica vazia: dois servidores no mesmo banco disputariam os avisos |
@@ -50,7 +50,7 @@ O GitHub roda tudo a cada envio, com Chrome no PC, Chrome no celular e o motor d
 
 | Pasta | O que tem |
 |---|---|
-| `api/app/engine` | As regras do treino e as refeições, em Python puro: sem banco, sem internet e sem IA |
+| `api/app/engine` | As regras do treino e da comida, em Python puro: sem banco, sem internet e sem IA |
 | `api/app/ai.py` | A pergunta pra IA (gpt-oss-120b, na Groq) e a conferência da resposta |
 | `api/db` | O banco, em SQL. Cada arquivo roda uma vez, em ordem de nome |
 | `api/tests` | Os testes |
@@ -75,15 +75,16 @@ Com a API no ar, a lista completa e testável fica em `/docs`.
 | Rota | O que faz |
 |---|---|
 | `GET /health` | Diz que está no ar, sem tocar no banco |
-| `GET /catalog` | O que é igual pra todo mundo: exercícios com estudo e passo a passo, fontes das regras, refeições e a versão das regras |
+| `GET /catalog` | O que é igual pra todo mundo: exercícios com estudo e passo a passo, fontes das regras, comidas e a versão das regras |
 | `POST /plans/preview` | A ficha pra essas respostas, sem guardar nada, e a versão das regras que fez ela |
 | `POST /plans/swap` | Um toque: tira o exercício e a IA põe outro no lugar. Serve pra um só ou pra tudo que usa polia, barra, halter ou máquina |
-| `POST /meals/swap` | Outra refeição no lugar de uma que a pessoa não quer |
+| `POST /food/menu` | Uma semana de comida pra essas respostas, sem guardar nada |
+| `POST /food/taste` | O que a pessoa escreveu que come, marcado na lista pela IA |
 | `POST /users`, `POST /sessions`, `DELETE /sessions` | Cria a conta, entra e sai |
 | `GET /google`, `GET /google/callback` | Entra com o Google |
 | `POST /password-resets`, `PUT /password-resets` | Manda o link por e-mail e troca a senha |
 | `GET /me` | Tudo que o app precisa, numa viagem só |
-| `PUT /me/plan`, `PUT /me/settings` | Guarda as respostas com a ficha, e os ajustes |
+| `PUT /me/plan`, `PUT /me/food`, `PUT /me/settings` | Guarda as respostas com a ficha, as de comida com a semana, e os ajustes |
 | `PUT /workouts/{dia}`, `PUT /days/{dia}` | O treino e os hábitos de um dia, inteiros. Serve pra dias que já passaram |
 | `GET /progress` | As cargas e os pesos do último ano, e os dias e treinos das últimas 4 semanas |
 | `GET /push-key`, `PUT /me/push`, `GET /me/reminder` | Liga os lembretes e diz o que mostrar |
@@ -99,7 +100,7 @@ Com a API no ar, a lista completa e testável fica em `/docs`.
 - **Lembretes:** o aviso sai vazio, e o app busca o texto. O Google e a Apple não leem nada. O servidor só chama os endereços das empresas de navegador.
 - **Site:** nada vem de fora, nem fonte, e a política de segurança bloqueia qualquer script que não seja nosso.
 - **Aparelho dividido:** sair apaga tudo do navegador, e o que uma pessoa deixou nunca entra na conta de outra.
-- **IA:** só recebe nomes de exercícios com o objetivo, ou nomes de refeições com a hora, nunca quem é a pessoa. Ela escolhe um item de uma lista fechada, e a resposta é conferida antes de aparecer. Cada pergunta é feita uma vez e guardada, porque o plano grátis da Groq permite 100 por dia pro app inteiro.
+- **IA:** só recebe nomes de exercícios com o objetivo, ou o que a pessoa escreveu que come, nunca quem ela é. Ela escolhe itens de uma lista fechada, e a resposta é conferida antes de aparecer. O texto não fica guardado. Cada troca é perguntada uma vez e guardada, porque o plano grátis da Groq permite 100 por dia pro app inteiro.
 - **Servidor:** pedidos de até 64 KB, no máximo 10 conexões com o banco e memória estável com 150 pessoas entrando ao mesmo tempo.
 
 O que ainda falta, de propósito:

@@ -150,7 +150,7 @@ export function Questions({ question, editing, go, back, onDone }: Props) {
             Voltar
           </button>
         )}
-        <Progress step={editing ? questions.length : step} total={questions.length} />
+        <Bar step={editing ? questions.length : step} total={questions.length} />
         <span className="count">{editing ? '' : `${step + 1} de ${questions.length}`}</span>
       </header>
       <main key={question + small} className="enter">
@@ -304,7 +304,7 @@ export function Questions({ question, editing, go, back, onDone }: Props) {
 }
 
 /** A bar that gets a plate for each answer. */
-function Progress({ step, total }: { step: number; total: number }) {
+export function Bar({ step, total }: { step: number; total: number }) {
   return (
     <div className="loading-bar" role="img" aria-label={`Pergunta ${Math.min(step + 1, total)} de ${total}`}>
       {Array.from({ length: total }, (_, i) => (

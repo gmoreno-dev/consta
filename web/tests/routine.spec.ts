@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { answer, button, checkScreen, deleteAccount, openTab, saveAccount, saved, server } from './helpers'
+import { answer, button, checkScreen, deleteAccount, makeFood, openTab, saveAccount, saved, server } from './helpers'
 import { expect, test } from './test'
 
 test.skip(({ browserName }) => browserName === 'webkit', 'Safari only keeps a secure cookie over HTTPS')
@@ -39,14 +39,16 @@ test('every number says where it came from', async ({ page }) => {
   await deleteAccount(page)
 })
 
-test('the meals add up to the protein, and change with who eats them', async ({ page }) => {
+test('the meals add up to the protein', async ({ page }) => {
   await answer(page)
   await saveAccount(page)
+  await makeFood(page)
+  await openTab(page, 'Hoje')
   const title = page.getByRole('heading', { level: 1 })
-  for (const meal of ['café da manhã', 'almoço', 'lanche', 'jantar']) await button(page, `Comi: ${meal}`).click()
+  for (const meal of ['café da manhã', 'almoço', 'lanche da tarde', 'jantar']) await button(page, `Comi: ${meal}`).click()
   await expect(title).toHaveText('Faltam três anilhas pra fechar a barra') // the four together are enough
+  await expect(async () => expect((await saved(page)).today.protein_g).toBeGreaterThanOrEqual(98)).toPass()
   const all = (await saved(page)).today.protein_g
-  expect(all).toBeGreaterThanOrEqual(112)
   await button(page, 'Comi: jantar').click()
   await expect(button(page, 'Comi: jantar')).toHaveAttribute('aria-pressed', 'false')
   await expect(async () => {
@@ -54,34 +56,6 @@ test('the meals add up to the protein, and change with who eats them', async ({ 
     expect(Object.keys(today.eaten).sort()).toEqual(['breakfast', 'lunch', 'snack'])
     expect(today.protein_g).toBeLessThan(all)
   }).toPass()
-
-  await button(page, /^Almoço/).click()
-  const sheet = page.getByRole('dialog', { name: 'Almoço' })
-  await checkScreen(page)
-  const first = await sheet.locator('.meal-name').textContent()
-  await button(page, 'Não quero essa').click()
-  await expect(sheet.locator('.meal-name')).not.toHaveText(first!, { timeout: 15_000 })
-  await button(page, 'Deixa eu escolher').click()
-  await checkScreen(page)
-  await button(page, /peixe/).first().click()
-  await expect(sheet.locator('.meal-name')).toContainText(/peixe/i)
-  const grams = async () => parseInt((await sheet.locator('.load b').textContent())!)
-  const before = await grams()
-  await button(page, 'Uma porção a mais').click()
-  expect(await grams()).toBeGreaterThan(before)
-  const lunch = await grams()
-  await button(page, 'Fechar').click()
-  await expect(button(page, /^Almoço/)).toContainText(`${lunch} g`)
-  await expect(async () => expect((await saved(page)).today.eaten.lunch).toBe(lunch)).toPass() // it was already eaten
-
-  await openTab(page, 'Ajustes')
-  await button(page, /^O que você não come/).click()
-  await checkScreen(page)
-  await button(page, 'Peixe').click()
-  await button(page, 'Fechar').click()
-  await openTab(page, 'Hoje')
-  await expect(button(page, /^Almoço/)).not.toContainText(/peixe/i)
-  await expect(async () => expect((await saved(page)).settings.avoid).toEqual(['fish'])).toPass()
   await deleteAccount(page)
 })
 
@@ -283,6 +257,7 @@ test('a beginner is told when it is time for more', async ({ page }) => {
 test('without internet the meals and the past days wait for it', async ({ page, context }) => {
   await answer(page)
   await saveAccount(page)
+  await makeFood(page)
   await page.evaluate(() => navigator.serviceWorker.ready)
   await openTab(page, 'Progresso')
   await expect(page.locator('.week button').nth(5)).toContainText('nada anotado')
@@ -290,10 +265,6 @@ test('without internet the meals and the past days wait for it', async ({ page, 
   await context.setOffline(true)
   await page.reload()
   await button(page, 'Comi: almoço').click()
-  await button(page, /^Jantar/).click()
-  await button(page, 'Não quero essa').click()
-  await expect(page.getByText(/^Sem internet não dá pra pedir outra/)).toBeVisible()
-  await button(page, 'Fechar').click()
   await openTab(page, 'Progresso')
   await expect(page.getByText(/^Sem internet: o que aparece aqui/)).toBeVisible()
   await page.locator('.week button').nth(5).click()

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { api, ApiError, mayBeLoggedIn, rememberLogin } from '../api'
-import { addDays, localDate, setsByMuscle, type Answers, type Catalog, type Draft, type Exercise, type Food, type Habit, type Kind, type Menu, type Muscle, type PlanExercise, type Slot } from './data'
+import { addDays, localDate, proteinTarget, setsByMuscle, turnOf, type Answers, type Catalog, type Draft, type Exercise, type FoodAnswers, type FoodCheck, type Habit, type Kind, type Menu, type Muscle, type PlanExercise, type Slot } from './data'
 
 export type SetDone = { kg: number; reps: number; left?: number }
 export type Workout = {
@@ -34,8 +34,6 @@ export type Settings = {
   rest_seconds: number
   sound: boolean
   cardio: boolean | null // null: only for who chose health
-  avoid: Food[]
-  meals: Menu | null // null: what the app suggests
 }
 export type Point = { exercise_id: number; date: string; kg: number; reps: number[] }
 export type History = {
@@ -63,6 +61,10 @@ export type Store = {
   log?: Log
   workout?: Workout
   settings: Settings
+  foodPartial: Partial<FoodAnswers>
+  food?: FoodAnswers | null // null: did not go through it yet
+  menu?: Menu | null
+  food_check?: FoodCheck | null
   askedReminder: boolean
   dismissed: string[] // the news they do not want to see again
   outbox: Record<string, object> // address: what to PUT there. Only the newest matters
@@ -78,6 +80,9 @@ type Me = Account & {
   today: Log
   workout: { date: string; day: number; finished: boolean; sets: { exercise_id: number; weight_kg: number; reps: number; reps_left: number | null }[] } | null
   settings: Settings
+  food: FoodAnswers | null
+  menu: Menu | null
+  food_check: FoodCheck | null
   rules: number
   workouts: number
 }
@@ -92,13 +97,12 @@ const EMPTY: Store = {
     hidden: [],
     remind_hour: null,
     remind: [],
-    hours: { breakfast: 7, lunch: 12, snack: 16, dinner: 20, sleep: 22 },
+    hours: { breakfast: 7, morning: 10, lunch: 12, snack: 16, dinner: 20, supper: 21, sleep: 22 },
     rest_seconds: 120,
     sound: true,
     cardio: null,
-    avoid: [],
-    meals: null,
   },
+  foodPartial: {},
   askedReminder: false,
   dismissed: [],
   outbox: {},
@@ -107,7 +111,9 @@ const EMPTY: Store = {
 function read(): Store {
   try {
     const kept = JSON.parse(localStorage.getItem(KEY) ?? '{}')
-    return { ...EMPTY, ...kept, settings: { ...EMPTY.settings, ...kept.settings } } // an older version may have kept less
+    // An older version may have kept less.
+    const settings = { ...EMPTY.settings, ...kept.settings, hours: { ...EMPTY.settings.hours, ...kept.settings?.hours } }
+    return { ...EMPTY, ...kept, settings, catalog: kept.catalog?.foods && kept.catalog }
   } catch {
     return EMPTY // storage blocked or broken: it works until the page closes
   }
@@ -170,6 +176,26 @@ export const planBody = (draft: Draft) => ({ ...draft, timezone: Intl.DateTimeFo
 export function savePlan(draft: Draft, change: Partial<Store> = {}) {
   if (store.account) send('/me/plan', planBody(draft), { ...change, draft })
   else update({ ...change, draft })
+  void freshMenu().catch(() => {}) // the weight may have changed
+}
+
+/** Throws ApiError. A week of meals for these answers, without saving it. */
+export function askMenu(food: FoodAnswers, turn: number) {
+  const { sex, age, weight_kg } = store.draft!.answers
+  return api<Menu>('POST', '/food/menu', { person: { sex, age, weight_kg }, food, turn })
+}
+export function saveFood(food: FoodAnswers, menu: Menu | null) {
+  send('/me/food', { food, menu }, { food, menu })
+}
+/** Another week when Monday comes, or when the weight already asks for other portions. Without internet the old one stays. */
+async function freshMenu() {
+  const { food, menu, draft, account } = store
+  if (!account || !food || !menu || !draft) return
+  const turn = food.vary ? turnOf(localDate()) : menu.turn
+  const old = Math.floor(menu.turn / 10) !== Math.floor(turn / 10)
+  if (!old && Math.abs(menu.protein - proteinTarget(draft.answers.weight_kg)) < 5) return
+  const next = await askMenu(food, old ? turn : menu.turn)
+  if (store.menu === menu && store.food === food) saveFood(food, next) // unless the person changed it meanwhile
 }
 
 /** Throws ApiError. A 401 means the login is over. */
@@ -195,10 +221,14 @@ export async function refresh() {
     last: me.last,
     workouts: me.workouts,
     settings: me.settings,
+    food: me.food,
+    menu: me.menu,
+    food_check: me.food_check,
     log: me.today,
     workout: mergeWorkout(me),
     partial: {},
   })
+  void freshMenu().catch(() => {})
 }
 
 /** Today's workout, if it was started here or in another device. */

@@ -171,16 +171,14 @@ def test_the_day(person):
 
 def test_settings(person):
     first = person.get("/me").json()["settings"]
-    assert first["rest_seconds"] == 120 and first["cardio"] is None and first["meals"] is None and first["hours"]["lunch"] == 12
+    assert first["rest_seconds"] == 120 and first["cardio"] is None and first["hours"]["lunch"] == 12 and first["hours"]["supper"] == 21
     settings = {
         "hidden": ["water"], "remind_hour": 18, "remind": ["sleep"], "rest_seconds": 90, "sound": False, "cardio": True,
-        "hours": {"breakfast": 6, "lunch": 13, "snack": 15, "dinner": 21, "sleep": 23}, "avoid": ["egg", "fish"],
-        "meals": {slot: {"meal": 7, "portions": 2} for slot in ("breakfast", "lunch", "snack", "dinner")},
+        "hours": {"breakfast": 6, "morning": 9, "lunch": 13, "snack": 15, "dinner": 19, "supper": 22, "sleep": 23},
     }  # fmt: skip
     assert person.put("/me/settings", json=settings).status_code == 204
     assert person.get("/me").json()["settings"] == settings
-    for wrong in ({"meals": {"lunch": {"meal": 7, "portions": 2}}}, {"meals": {s: {"meal": 999, "portions": 1} for s in settings["meals"]}},
-                  {"rest_seconds": 5}, {"avoid": ["<b>"]}, {"hours": {"lunch": 24}}):  # fmt: skip
+    for wrong in ({"rest_seconds": 5}, {"hidden": ["<b>"]}, {"hours": {"lunch": 24}}):
         assert person.put("/me/settings", json=settings | wrong).status_code == 422
     assert save(person, new_draft(person, goal="health"))["settings"] == settings  # new answers do not touch them
     assert person.put("/me/settings", json=settings | {"remind_hour": 24}).status_code == 422
@@ -189,7 +187,8 @@ def test_settings(person):
 
 def test_health_and_sources_are_public(client):
     assert client.get("/health").json() == {"ok": True}
-    assert all(s["url"].startswith("https://doi.org/") for s in client.get("/catalog").json()["sources"].values())
+    urls = [s["url"] for s in client.get("/catalog").json()["sources"].values()]
+    assert all(url.startswith(("https://doi.org/", "https://bvsms.saude.gov.br/")) for url in urls)
 
 
 def test_the_weight_has_a_history(person, conn):

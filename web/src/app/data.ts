@@ -4,15 +4,43 @@ export type Equipment = 'barbell' | 'dumbbell' | 'cable' | 'machine'
 export type Kind = 'full' | 'upper' | 'lower' | 'legs' | 'legs_shoulders' | 'chest_triceps' | 'back_biceps' | 'push' | 'pull'
 export type Habit = 'protein' | 'water' | 'sleep'
 export type Reason = 'missing' | 'unwanted'
-export type Slot = 'breakfast' | 'lunch' | 'snack' | 'dinner'
-export type Food = 'beef' | 'chicken' | 'pork' | 'fish' | 'egg' | 'dairy' | 'whey'
-/** The protein is `base` plus `each` for every portion. */
-export type Meal = { id: number; name: string; slots: Slot[]; kinds: Food[]; base: number; one: string; many: string; each: number; most: number }
-export type MealPick = { meal: number; portions: number }
-export type Menu = Record<Slot, MealPick>
+export type Slot = 'breakfast' | 'morning' | 'lunch' | 'snack' | 'dinner' | 'supper'
+export type Avoid = 'lactose' | 'milk' | 'gluten' | 'egg' | 'fish' | 'shrimp' | 'peanut' | 'nuts' | 'soy' | 'vegetarian' | 'vegan'
+export type Group = 'carb' | 'bean' | 'main' | 'veg' | 'fruit' | 'bread' | 'milk' | 'filling' | 'fat'
+/** The numbers are of one portion. */
+export type Food = { name: string; group: Group; kcal: number; protein: number; one: string; many: string; grams: number; contains: string[]; most: number; step: number; instead: Avoid[] }
+export type Foods = Record<string, Food>
+export type Meal = { key: string; name: string; main: string; parts: { food: string; n: number }[] }
+/** A week, Monday first. Each day says which one of the options goes at each time. */
+export type Menu = {
+  keep: number
+  kcal: number
+  protein: number
+  turn: number
+  short: { kcal: number; protein: number } | null
+  options: Partial<Record<Slot, Meal[]>>
+  days: Partial<Record<Slot, number>>[]
+}
+export type FoodAnswers = {
+  height_cm: number
+  activity: 'sitting' | 'moving' | 'heavy'
+  aim: 'gain' | 'gain_fast' | 'keep' | 'lose'
+  care: boolean // needs a nutritionist, so there are no numbers
+  avoid: Avoid[]
+  likes: string[] | null // null: eats everything
+  meals: number
+  full_fast: boolean
+  vary: boolean
+  loved: string[]
+  extra: number
+  since: string | null
+  hide_kcal: boolean
+}
+/** What the scale says about the target. `change` is in kcal, and 0 means that it is right. */
+export type FoodCheck = { week_kg: number; low_kg: number; high_kg: number; change: number }
 export type Source = { text: string; source: string; url: string }
 /** What is the same for everyone. */
-export type Catalog = { exercises: Exercise[]; sources: Record<string, Source>; meals: Meal[]; rules: number }
+export type Catalog = { exercises: Exercise[]; sources: Record<string, Source>; foods: Foods; rules: number }
 
 export type Exercise = {
   id: number
@@ -85,15 +113,27 @@ export const GEAR: Record<Equipment, { name: string; none: string }> = {
   machine: { name: 'máquina', none: 'nenhuma' },
 }
 export const HABITS: Record<Habit, string> = { protein: 'Proteína', water: 'Água', sleep: 'Sono' }
-export const SLOTS: Record<Slot, string> = { breakfast: 'Café da manhã', lunch: 'Almoço', snack: 'Lanche', dinner: 'Jantar' }
-export const FOODS: Record<Food, string> = {
-  beef: 'Carne de boi',
-  chicken: 'Frango',
-  pork: 'Porco',
-  fish: 'Peixe',
-  egg: 'Ovo',
-  dairy: 'Leite e queijo',
-  whey: 'Whey',
+export const SLOTS: Record<Slot, string> = {
+  breakfast: 'Café da manhã',
+  morning: 'Lanche da manhã',
+  lunch: 'Almoço',
+  snack: 'Lanche da tarde',
+  dinner: 'Jantar',
+  supper: 'Ceia',
+}
+/** How to say it, and what it takes out of the plate. */
+export const AVOIDS: Record<Avoid, [name: string, out: string]> = {
+  lactose: ['Lactose', 'lactose'],
+  milk: ['Leite, por alergia', 'milk'],
+  gluten: ['Glúten', 'gluten'],
+  egg: ['Ovo', 'egg'],
+  fish: ['Peixe', 'fish'],
+  shrimp: ['Camarão', 'shrimp'],
+  peanut: ['Amendoim', 'peanut'],
+  nuts: ['Castanhas', 'nuts'],
+  soy: ['Soja', 'soy'],
+  vegetarian: ['Carne nenhuma', 'meat'],
+  vegan: ['Nada de origem animal', 'animal'],
 }
 
 /** Number the Brazilian way, with at most two decimals. */
@@ -127,26 +167,21 @@ export const waterTarget = (sex: Answers['sex']) => (sex === 'male' ? 2500 : 200
 /** Moderate minutes a week (WHO 2020). Hard ones count twice. */
 export const CARDIO_TARGET = 150
 
-export const mealProtein = (meal: Meal, portions: number) => Math.round(meal.base + meal.each * portions)
-export const portionText = (meal: Meal, portions: number) => `${portions} ${portions === 1 ? meal.one : meal.many}`
-/** A quarter of the protein of the day in each meal (Schoenfeld and Aragon 2018), in whole portions. */
-export const portionsFor = (meal: Meal, weight: number) =>
-  Math.min(meal.most, Math.max(1, Math.round((proteinTarget(weight) / 4 - meal.base) / meal.each)))
-export const mealsFor = (meals: Meal[], slot: Slot, avoid: Food[]) =>
-  meals.filter((meal) => meal.slots.includes(slot) && !meal.kinds.some((kind) => avoid.includes(kind)))
-/** The usual meals: the first of each list that is not in the day yet. What is already chosen and still fits stays. */
-export function suggestMenu(meals: Meal[], weight: number, avoid: Food[], chosen?: Menu | null): Menu {
-  const used = new Set<number>()
-  return Object.fromEntries(
-    (Object.keys(SLOTS) as Slot[]).map((slot) => {
-      const free = mealsFor(meals, slot, avoid)
-      const kept = chosen && free.find((meal) => meal.id === chosen[slot].meal)
-      const meal = kept || (free.find((meal) => !used.has(meal.id)) ?? free[0]!)
-      used.add(meal.id)
-      return [slot, kept ? chosen[slot] : { meal: meal.id, portions: portionsFor(meal, weight) }]
-    }),
-  ) as Menu
+export const total = (meal: Meal, foods: Foods) => {
+  const sum = (what: 'kcal' | 'protein') => Math.round(meal.parts.reduce((all, { food, n }) => all + (foods[food]?.[what] ?? 0) * n, 0))
+  return { kcal: sum('kcal'), protein: sum('protein') }
 }
+export const partText = ({ food, n }: Meal['parts'][number], foods: Foods) => `${n} ${n === 1 ? foods[food]!.one : foods[food]!.many}`
+/** What this person can eat, after what they told to avoid. */
+export const allowed = (foods: Foods, avoid: Avoid[]) => Object.keys(foods).filter((id) => !avoid.some((a) => foods[id]!.contains.includes(AVOIDS[a][1])))
+/** The usual foods, for who eats everything: soy milk only shows up for who cannot have the other one. */
+export const usual = (foods: Foods, avoid: Avoid[]) =>
+  allowed(foods, avoid).filter((id) => !foods[id]!.instead.length || foods[id]!.instead.some((a) => avoid.includes(a)))
+/** 0 is Monday. */
+export const weekday = (date: string) => (new Date(`${date}T12:00`).getDay() + 6) % 7
+/** Changes every Monday. Up to ten different weeks fit in the same one, for who asks for another. */
+export const turnOf = (date: string) => Math.floor((Date.parse(date) / 864e5 + 3) / 7) * 10
+export const lean = (height: number, weight: number) => weight / (height / 100) ** 2 < 22 // the same as in the API
 
 /** Sets of each muscle in these days. */
 export function setsByMuscle(days: { exercises: { exercise_id: number; sets: number }[] }[], byId: Map<number, Exercise>) {

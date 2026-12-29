@@ -111,7 +111,7 @@ A base de tudo é a diretriz de 2026 do ACSM, o colégio americano de medicina d
 
 **O que sustenta:** o consenso de 2015 recomenda 7 horas ou mais por noite, dos 18 aos 60 anos ([Watson 2015](https://doi.org/10.5665/sleep.4716), não li inteiro). Dormir pouco piorou pelo menos uma medida de força em 10 de 13 estudos. A carga máxima, porém, quase não caiu depois de uma noite ruim só ([Easow 2025](https://doi.org/10.1007/s11325-025-03413-0)).
 
-### 9. Proteína e refeições
+### 9. Proteína
 
 **No app:** meta de 1,6 g por quilo, com atalhos de comida. Chegou perto, conta como feito. A margem de 0,2 g por quilo é rascunho baseado no estudo de Steele: pra 70 kg, a meta é 112 g e 98 g já fecha a anilha.
 
@@ -119,11 +119,7 @@ A base de tudo é a diretriz de 2026 do ACSM, o colégio americano de medicina d
 
 **Vale lembrar:** o próprio Morton diz que o treino pesa muito mais que a proteína.
 
-**As refeições, no app:** quatro por dia, cada uma com um quarto da meta. A pessoa marca "Comi", muda a porção, pede outra pra IA ou escolhe na lista. O que ela não come nunca aparece. São 25 refeições comuns no Brasil, escritas à mão em `api/app/engine/meals.py`, e a porção é uma conta: quantos ovos ou filés faltam pra chegar no quarto do dia, em números inteiros.
-
-**O que sustenta:** uma revisão sugere 0,4 g por quilo em pelo menos quatro refeições, o que dá 1,6 no dia ([Schoenfeld 2018](https://doi.org/10.1186/s12970-018-0215-1), não li inteiro). Num teste com 26 homens jovens, reforçar a proteína do café da manhã, que costuma ser a mais fraca, ficou perto de render mais músculo, mas sem fechar a prova: P=0,06 ([Yasuda 2020](https://doi.org/10.1093/jn/nxaa101), não li inteiro). O total do dia continua valendo mais que a divisão.
-
-**O limite:** a sugestão só fala de proteína. Não conta caloria, não trata doença nem alergia e não é dieta. Montar plano alimentar pra uma pessoa é trabalho de nutricionista ([Lei 8.234/1991](https://www.planalto.gov.br/ccivil_03/leis/1989_1994/l8234.htm)). Um nutricionista precisa revisar a lista antes de abrir pro público.
+**As refeições** têm documento próprio, com calorias, restrições e variedade: [comida-e-fontes.md](comida-e-fontes.md). A divisão da proteína segue uma revisão que sugere 0,4 g por quilo em pelo menos quatro refeições, o que dá 1,6 no dia ([Schoenfeld 2018](https://doi.org/10.1186/s12970-018-0215-1), não li inteiro). Num teste com 26 homens jovens, reforçar a proteína do café da manhã, que costuma ser a mais fraca, ficou perto de render mais músculo, mas sem fechar a prova: P=0,06 ([Yasuda 2020](https://doi.org/10.1093/jn/nxaa101), não li inteiro). O total do dia continua valendo mais que a divisão.
 
 ### 10. Cardio
 
@@ -133,7 +129,7 @@ A base de tudo é a diretriz de 2026 do ACSM, o colégio americano de medicina d
 
 ### 11. Lembretes
 
-**No app:** depois do primeiro treino vem uma pergunta só, "que horas você costuma treinar?". O aviso chega nessa hora, só em dia de treino e com o treino da vez. Quem faltou recebe o mesmo convite no dia seguinte, sem bronca. Água (10h), refeições (7h, 12h, 16h e 20h) e sono (22h) ficam desligados até a pessoa ligar, e ela muda as horas das refeições e do sono. Esses horários são rascunho.
+**No app:** depois do primeiro treino vem uma pergunta só, "que horas você costuma treinar?". O aviso chega nessa hora, só em dia de treino e com o treino da vez. Quem faltou recebe o mesmo convite no dia seguinte, sem bronca. Água (10h), refeições (as horas que a pessoa tem) e sono (22h) ficam desligados até a pessoa ligar, e ela muda as horas das refeições e do sono. Esses horários são rascunho.
 
 **O que sustenta:** num teste com 61.293 alunos de academia, planejar, receber mensagem 30 minutos antes e ganhar um incentivo de centavos aumentou as visitas em 9%. O melhor resultado, 27%, veio de um bônus pra quem voltava depois de faltar, e os autores avisam que os campeões costumam sair inflados. Só 8% dos programas ainda tinham efeito nas quatro semanas seguintes ([Milkman 2021](https://doi.org/10.1038/s41586-021-04128-4)). Entre apps de atividade física, os que mandam mensagem e personalizam funcionam melhor ([Laranjo 2020](https://doi.org/10.1136/bjsports-2020-102892), não li inteiro). Hábito de saúde leva uns 2 a 5 meses, não 21 dias ([Singh 2024](https://doi.org/10.3390/healthcare12232488)).
 
@@ -143,7 +139,7 @@ A base de tudo é a diretriz de 2026 do ACSM, o colégio americano de medicina d
 
 ### 12. O que a IA pode fazer
 
-**No app:** ela só escolhe o substituto numa troca, de exercício ou de refeição, dentro de uma lista fechada. A ficha, as séries, as repetições, a progressão, as porções e as metas saem do código.
+**No app:** ela escolhe o exercício que entra numa troca e marca, na lista de comidas, o que a pessoa escreveu que come. Sempre dentro de uma lista fechada, e a pessoa confere. A ficha, as séries, as repetições, a progressão, as porções e as metas saem do código.
 
 **O que sustenta:** uma revisão de 52 trabalhos sobre fichas feitas por IA achou sempre os mesmos pontos fracos: dose, progressão, individualização e segurança. Ela conclui que essas fichas precisam de um profissional revisando ([Wu 2026](https://doi.org/10.52082/jssm.2026.1078), não li inteiro). São justamente as partes que a gente deixa no código.
 
@@ -168,7 +164,7 @@ Nenhum destes eu li, são indicação de onde buscar base. Só o primeiro teve a
 - **How to Change**, Katy Milkman, 2021. Ela lidera o teste com 61 mil alunos citado nos lembretes.
 - **Good Habits, Bad Habits**, Wendy Wood, 2019. Sobre como hábito se forma.
 
-Os atalhos de comida e as refeições saem da tabela TACO, da Unicamp, arredondados: filé de 100 g de frango ou carne (30 g de proteína), 2 ovos cozidos (13), uma concha de feijão (7) e um copo de leite de 200 ml (6). O whey (24) é o que costuma vir no rótulo. Conferi esses valores em duas cópias independentes da TACO, que batem entre si, não no PDF original. O tamanho de cada porção (concha, filé pequeno, colher de servir) é rascunho.
+Os atalhos de comida saem da tabela TACO, da Unicamp, arredondados: filé de 100 g de frango ou carne (30 g de proteína), 2 ovos cozidos (13), uma concha de feijão (7) e um copo de leite de 200 ml (6). O whey (24) é o que costuma vir no rótulo. Conferi esses valores em duas cópias independentes da TACO, que batem entre si, não no PDF original. O tamanho de cada porção (concha, filé pequeno, colher de servir) é rascunho.
 
 ## O que continua sem fonte
 
@@ -178,4 +174,4 @@ Os atalhos de comida e as refeições saem da tabela TACO, da Unicamp, arredonda
 - A margem de 0,2 g por quilo pra fechar a proteína.
 - Três treinos pra dizer que a carga parou, e o que fazer depois.
 - Os 24 treinos pra deixar de ser iniciante.
-- O tamanho das porções nas refeições.
+- O tamanho das porções nas refeições, e os outros rascunhos de [comida-e-fontes.md](comida-e-fontes.md).

@@ -11,15 +11,13 @@ from pydantic import AfterValidator, BaseModel, Field
 
 from app.account import User
 from app.db import Db
+from app.engine.food import check
 from app.engine.load import next_load, stuck
-from app.engine.meals import MEALS
 from app.engine.plan import RULES
 from app.engine.week import due
-from app.meals import Food, Slot
 from app.plans import Draft, check_ids, get_exercises, with_reps
 
 router = APIRouter()
-_MEAL_IDS = {m["id"] for m in MEALS}
 Habit = Literal["protein", "water", "sleep"]
 Hour = Annotated[int, Field(ge=0, le=23)]
 
@@ -38,21 +36,12 @@ class SavedDraft(Draft):
 
 class Hours(BaseModel):
     breakfast: Hour = 7
+    morning: Hour = 10
     lunch: Hour = 12
     snack: Hour = 16
     dinner: Hour = 20
+    supper: Hour = 21
     sleep: Hour = 22
-
-
-def _known_meal(meal: int) -> int:
-    if meal not in _MEAL_IDS:
-        raise ValueError("refeição desconhecida")
-    return meal
-
-
-class MealPick(BaseModel):
-    meal: Annotated[int, AfterValidator(_known_meal)]
-    portions: Annotated[int, Field(ge=1, le=9)]
 
 
 class Settings(BaseModel):
@@ -63,8 +52,6 @@ class Settings(BaseModel):
     rest_seconds: Annotated[int, Field(ge=30, le=300)] = 120
     sound: bool = True
     cardio: bool | None = None  # empty: only for who chose health
-    avoid: set[Food] = set()
-    meals: Annotated[dict[Slot, MealPick], Field(min_length=4)] | None = None  # empty: what the app suggests
 
 
 def get_profile(db: Db, user: dict) -> dict:
@@ -165,12 +152,24 @@ def me(user: User, db: Db):
         },
         "workout": _workout(db, user),
         "settings": {k: profile[k] for k in Settings.model_fields},
+        "food": profile["food"],
+        "menu": profile["menu"],
+        "food_check": _food_check(db, user, profile["food"]),
         **db.execute(
             """select (select rules from plans where user_id = %(id)s and active) as rules,
                       (select count(*) from workouts where user_id = %(id)s and finished_at is not null) as workouts""",
             user,
         ).fetchone(),
     }
+
+
+def _food_check(db: Db, user: dict, food: dict | None) -> dict | None:
+    if not food or food["care"]:
+        return None
+    weights = db.execute("select local_date as date, weight_kg as kg from weights where user_id = %s order by 1", [user["id"]]).fetchall()
+    # Two months are enough: an older trend says nothing about the food of today.
+    since = max(date.fromisoformat(food["since"] or "2000-01-01"), user["today"] - timedelta(days=60))
+    return check([w | {"kg": float(w["kg"])} for w in weights], food, since)
 
 
 def _workout(db: Db, user: dict) -> dict | None:
@@ -274,9 +273,9 @@ def save_settings(settings: Settings, user: User, db: Db):
     new = settings.model_dump()
     db.execute(
         """update profiles set hidden = %(hidden)s, remind_hour = %(remind_hour)s, remind = %(remind)s, hours = %(hours)s,
-             rest_seconds = %(rest_seconds)s, sound = %(sound)s, cardio = %(cardio)s, avoid = %(avoid)s, meals = %(meals)s
+             rest_seconds = %(rest_seconds)s, sound = %(sound)s, cardio = %(cardio)s
            where user_id = %(id)s""",
         new
-        | {k: sorted(new[k]) for k in ("hidden", "remind", "avoid")}
-        | {"id": user["id"], "hours": Jsonb(new["hours"]), "meals": new["meals"] and Jsonb(new["meals"])},
+        | {k: sorted(new[k]) for k in ("hidden", "remind")}
+        | {"id": user["id"], "hours": Jsonb(new["hours"])},
     )

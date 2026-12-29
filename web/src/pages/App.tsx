@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { api, mayBeLoggedIn, rememberLogin, type ApiError } from '../api'
 import type { Catalog, Exercise } from '../app/data'
 import { Toast, type Notice } from '../app/parts'
+import { Food, FoodQuestions } from '../app/Food'
 import { Plan } from '../app/Plan'
 import { Progress } from '../app/Progress'
 import { Questions, questionsFor, type Question } from '../app/Questions'
@@ -15,6 +16,7 @@ import { Logo } from '../parts/Logo'
 const TABS = [
   ['hoje', 'Hoje', 'M3 12h18M6 7v10M9 5v14M15 5v14M18 7v10'],
   ['ficha', 'Ficha', 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3'],
+  ['comida', 'Comida', 'M7 4v5a2.5 2.5 0 0 0 5 0V4M9.5 4v16M17 20V4c-2.5 1-3 4-3 8h3'],
   ['progresso', 'Progresso', 'M4 19V5M4 19h16M7 15l4-4 3 2 5-6'],
   ['ajustes', 'Ajustes', 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4'],
 ] as const
@@ -158,6 +160,18 @@ export default function App() {
     )
   }
 
+  const eating = hash.match(/^(comida-([1-8])|comer-(height|activity|aim|care|avoid|likes|meals|vary))$/)
+  // Nobody lands in the middle without having answered what comes before.
+  const answeredSoFar = Object.keys(store.foodPartial).length + 1
+  if (eating && (eating[2] ? Number(eating[2]) <= Math.max(1, answeredSoFar) : store.food)) {
+    return (
+      <div className="app">
+        <FoodQuestions key={hash} question={eating[2] ? Number(eating[2]) : eating[3]!} go={go} say={setNotice} />
+        {toast}
+      </div>
+    )
+  }
+
   if (hash === 'treino' && workout && !workout.finished) {
     return (
       <div className="app">
@@ -173,6 +187,7 @@ export default function App() {
     <div className="app with-tabs">
       {tab === 'hoje' && <Today byId={byId} go={go} say={setNotice} />}
       {tab === 'ficha' && <Plan byId={byId} swap={swap.open} swapping={swap.busy} go={go} say={setNotice} />}
+      {tab === 'comida' && <Food go={go} say={setNotice} />}
       {tab === 'progresso' && <Progress byId={byId} go={go} say={setNotice} />}
       {tab === 'ajustes' && <Settings byId={byId} go={go} say={setNotice} />}
       {tab === 'fim' && <Finished byId={byId} go={go} say={setNotice} />}

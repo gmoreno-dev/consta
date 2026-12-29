@@ -1,9 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { api, type ApiError } from '../api'
 import { Field } from '../parts/fields'
-import { FOODS, GEAR, HABITS, MUSCLES, PAINS, br, join, sentence, type Equipment, type Exercise, type Habit, type PlanDay } from './data'
-import { AvoidSheet } from './Meals'
-import { Sheet, type Notice } from './parts'
+import { GEAR, HABITS, MUSCLES, PAINS, br, join, sentence, type Equipment, type Exercise, type Habit, type PlanDay } from './data'
+import { Line, Sheet, type Notice } from './parts'
 import { questionsFor, type Question } from './Questions'
 import { ReminderSheet, saveSettings, turnOff } from './Reminders'
 import { clear, forget, savePlan, useStore } from './store'
@@ -13,7 +12,7 @@ type Props = { byId: Map<number, Exercise>; go: (to: string) => void; say: (noti
 
 export function Settings({ byId, go, say }: Props) {
   const { draft, settings, account } = useStore()
-  const [open, setOpen] = useState<'reminders' | 'rest' | 'avoid'>()
+  const [open, setOpen] = useState<'reminders' | 'rest'>()
   const close = () => setOpen(undefined)
   const { answers, refused, cleared } = draft!
 
@@ -76,9 +75,6 @@ export function Settings({ byId, go, say }: Props) {
         <ul className="lines">
           <Line name="Lembretes e horas" value={called.length ? sentence(join(called)) : 'Desligados'} onClick={() => setOpen('reminders')} />
           <Line name="Descanso entre as séries" value={`${br(settings.rest_seconds / 60)} min, ${settings.sound ? 'com' : 'sem'} som`} onClick={() => setOpen('rest')} />
-          {!settings.hidden.includes('protein') && (
-            <Line name="O que você não come" value={settings.avoid.length ? join(settings.avoid.map((food) => FOODS[food])) : 'Como de tudo'} onClick={() => setOpen('avoid')} />
-          )}
         </ul>
       </section>
 
@@ -124,27 +120,12 @@ export function Settings({ byId, go, say }: Props) {
 
       {account && <Account email={account.email} hasPassword={account.has_password} />}
       {open === 'reminders' && <ReminderSheet onClose={close} say={say} />}
-      {open === 'avoid' && <AvoidSheet onClose={close} />}
       {open === 'rest' && (
         <Sheet title="Descanso entre as séries" onClose={close}>
           <RestPicker seconds={settings.rest_seconds} sound={settings.sound} onPick={(rest_seconds, sound) => saveSettings({ rest_seconds, sound })} />
         </Sheet>
       )}
     </main>
-  )
-}
-
-function Line({ name, value, onClick }: { name: string; value: string; onClick: () => void }) {
-  return (
-    <li>
-      <button type="button" onClick={onClick}>
-        <span>
-          <small>{name}</small>
-          <b>{value}</b>
-        </span>
-        <i>Mudar</i>
-      </button>
-    </li>
   )
 }
 

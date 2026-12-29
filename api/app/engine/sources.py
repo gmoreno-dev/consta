@@ -1,4 +1,4 @@
-# Written by hand from docs/regras-e-fontes.md. The AI never writes a source.
+# Written by hand from docs/regras-e-fontes.md and docs/comida-e-fontes.md. The AI never writes a source.
 SOURCES = {
     "sets": {
         "text": "Pelo menos 10 séries por semana em cada músculo grande, pra ganhar massa.",
@@ -54,6 +54,68 @@ SOURCES = {
         "text": "Uma boa divisão é 0,4 g por quilo em cada uma de quatro refeições.",
         "source": "Schoenfeld e Aragon, 2018",
         "url": "https://doi.org/10.1186/s12970-018-0215-1",
+    },
+    "energy": {
+        "text": "A conta usa sexo, idade, altura, peso e movimento. Pra 1 em cada 3 pessoas ela erra mais de 240 kcal, nas mulheres, ou "
+        "340, nos homens.",
+        "source": "National Academies, 2023",
+        "url": "https://doi.org/10.17226/26818",
+    },
+    "energy_brazil": {
+        "text": "Em 40 brasileiros, uma conta parecida deu uns 13% a mais do que eles gastavam de verdade.",
+        "source": "Bossan e colegas, 2024",
+        "url": "https://doi.org/10.1002/ajhb.24027",
+    },
+    "surplus": {
+        "text": "Pra ganhar músculo, de 10 a 20% acima do gasto, com o peso subindo de 0,25 a 0,5% por semana.",
+        "source": "Iraki e colegas, 2019",
+        "url": "https://doi.org/10.3390/sports7070154",
+    },
+    "surplus_fat": {
+        "text": "Com 21 pessoas treinadas, quem subiu de peso mais rápido ganhou principalmente mais gordura.",
+        "source": "Helms e colegas, 2023",
+        "url": "https://doi.org/10.1186/s40798-023-00651-y",
+    },
+    "deficit": {
+        "text": "Quem treina e quer baixar o peso segura melhor o músculo cortando no máximo 500 kcal por dia.",
+        "source": "Murphy e Koehler, 2022",
+        "url": "https://doi.org/10.1111/sms.14075",
+    },
+    "metabolism": {
+        "text": "16 pessoas comeram 1.000 kcal a mais por dia. A gordura ganha variou 10 vezes, porque algumas passaram a gastar mais sem "
+        "perceber.",
+        "source": "Levine e colegas, 1999",
+        "url": "https://doi.org/10.1126/science.283.5399.212",
+    },
+    "frequency_meals": {
+        "text": "Comer mais ou menos vezes por dia não mudou o peso, somando 16 testes. A certeza dessa prova é bem baixa.",
+        "source": "Blazey e colegas, 2023",
+        "url": "https://doi.org/10.1186/s12966-023-01532-z",
+    },
+    "variety": {
+        "text": "Com mais variedade, as pessoas comem mais. Somando 30 estudos, a diferença foi de pequena a média.",
+        "source": "Embling e colegas, 2021",
+        "url": "https://doi.org/10.1093/ajcn/nqaa352",
+    },
+    "liquids": {
+        "text": "As mesmas calorias em bebida enchem menos do que em comida, num teste com 120 pessoas.",
+        "source": "Mourao e colegas, 2007",
+        "url": "https://doi.org/10.1038/sj.ijo.0803667",
+    },
+    "plants": {
+        "text": "Num teste com 38 homens, veganos e quem come de tudo ganharam músculo parecido com 1,6 g de proteína por quilo.",
+        "source": "Hevia-Larraín e colegas, 2021",
+        "url": "https://doi.org/10.1007/s40279-021-01434-9",
+    },
+    "b12": {
+        "text": "Quem não come nada de origem animal precisa de uma fonte certa de vitamina B12: suplemento ou alimento que leva ela.",
+        "source": "Melina, Craig e Levin, 2016",
+        "url": "https://doi.org/10.1016/j.jand.2016.09.025",
+    },
+    "real_food": {
+        "text": "Comida de verdade é a base: arroz, feijão, fruta, verdura, ovo, leite e carne. Ultraprocessado, evita.",
+        "source": "Guia Alimentar, Ministério da Saúde, 2014",
+        "url": "https://bvsms.saude.gov.br/bvs/publicacoes/guia_alimentar_populacao_brasileira_2ed.pdf",
     },
     "water": {
         "text": "2,5 litros por dia pra homens e 2 litros pra mulheres, contando a água que vem na comida.",
