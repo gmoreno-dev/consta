@@ -40,7 +40,7 @@ def client(conn):
 ACCOUNT = {"name": "Ana", "email": "ana@consta.app", "password": "senha-boa-123", "consent": True}
 ANSWERS = {
     "goal": "muscle", "level": "trained", "place": "gym", "weekdays": [0, 1, 2, 3, 4], "sex": "male",
-    "birth_date": "2000-01-31", "weight_kg": 70, "pain_areas": [], "health_alert": False,
+    "age": 25, "weight_kg": 70, "pain_areas": [], "health_alert": False,
 }  # fmt: skip
 
 

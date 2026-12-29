@@ -80,25 +80,25 @@ def same_gear(missing: dict, other: dict) -> bool:
     return other["equipment"] == missing["equipment"] != "machine"
 
 
-def rank_swaps(missing: dict, others: list[dict]) -> list[dict]:
-    """Best replacement first, for an exercise the gym does not have."""
+def rank_swaps(old: dict, others: list[dict], avoid_gear: bool) -> list[dict]:
+    """Best replacement first. When the gym does not have the old one, its gear is probably missing too."""
 
     def order(e: dict) -> tuple:
         # A missing flat press becomes the flat dumbbell press before the incline, whose study is weaker.
-        likeness = (e["movement"] != missing["movement"], e["priority"], GRADES.index(e["grade"]))
-        return e["missing"], e["same_day"], same_gear(missing, e), likeness, e["id"]
+        likeness = (e["movement"] != old["movement"], e["priority"], GRADES.index(e["grade"]))
+        return e["refused"], e["same_day"], avoid_gear and same_gear(old, e), likeness, e["id"]
 
     return sorted(others, key=order)
 
 
-def build_plan(profile: dict, exercises: list[dict], missing: Collection[int] = ()) -> list[dict]:
+def build_plan(profile: dict, exercises: list[dict], refused: Collection[int] = ()) -> list[dict]:
     """The whole plan, using only rules. Every muscle needs at least one exercise."""
     options: dict[str, list[dict]] = {}
     for e in allowed(exercises, profile["place"], profile["pain_areas"]):
         options.setdefault(e["muscle"], []).append(e)
     for muscle, found in options.items():
-        # Someone who marked everything as missing still gets a plan to swap from.
-        options[muscle] = [e for e in found if e["id"] not in missing] or found
+        good = [e for e in found if e["id"] not in refused and e["equipment"] not in profile["missing_equipment"]]
+        options[muscle] = good or found  # someone who refused everything still gets a plan to swap from
 
     weekdays = sorted(profile["weekdays"])
     turns = dict.fromkeys(options, 0)

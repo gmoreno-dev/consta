@@ -1,4 +1,3 @@
-from datetime import date
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException
@@ -22,7 +21,7 @@ def _two_to_six_days(days: set[int]) -> set[int]:
 class Answers(BaseModel):
     model_config = {"json_schema_extra": {"examples": [
         {"goal": "muscle", "level": "returning", "place": "gym", "weekdays": [0, 1, 3, 4], "focus": ["biceps"], "sex": "male",
-         "birth_date": "2000-01-31", "weight_kg": 70, "pain_areas": [], "health_alert": False}
+         "missing_equipment": [], "age": 25, "weight_kg": 70, "pain_areas": [], "health_alert": False}
     ]}}  # fmt: skip
 
     goal: Literal["muscle", "strength", "health"]
@@ -31,43 +30,44 @@ class Answers(BaseModel):
     focus: Annotated[set[Muscle], Field(max_length=3)] = set()  # muscles that get more sets
     weekdays: Annotated[set[Annotated[int, Field(ge=0, le=6)]], AfterValidator(_two_to_six_days)]  # 0 is Monday
     sex: Literal["male", "female"] | None = None
-    birth_date: date
+    missing_equipment: set[Literal["barbell", "dumbbell", "cable", "machine"]] = set()
+    age: int
     weight_kg: Annotated[float, Field(ge=30, le=300)]
     pain_areas: set[PainArea] = set()
     health_alert: bool  # yes to any health question, or pregnant
 
 
-def age_on(day: date, birth: date) -> int:
-    return day.year - birth.year - ((day.month, day.day) < (birth.month, birth.day))
-
-
 @router.put("/me/profile")
 def save_profile(answers: Answers, user: User, db: Db):
-    age = age_on(user["today"], answers.birth_date)
-    if not 18 <= age <= 120:
+    if not 18 <= answers.age <= 120:
         raise HTTPException(422, "Por enquanto a Consta é só pra maiores de 18.")
-    row = answers.model_dump(exclude={"health_alert"}) | {
+    today = user["today"]
+    row = answers.model_dump(exclude={"health_alert", "age"}) | {
         "user_id": user["id"],
         "weekdays": sorted(answers.weekdays),
         "focus": sorted(answers.focus),
+        "missing_equipment": sorted(answers.missing_equipment),
+        # Nobody types a birthday: the age is enough, and this way it still grows every year.
+        "birth_date": today.replace(year=today.year - answers.age, day=min(today.day, 28)),
         "pain_areas": sorted(answers.pain_areas),
-        "needs_clearance": answers.health_alert or age >= 70,
+        "needs_clearance": answers.health_alert or answers.age >= 70,
     }
     # What was missing in the gym says nothing about home, and the other way around.
     db.execute(
-        """delete from missing_exercises m using profiles p
-           where m.user_id = %(user_id)s and p.user_id = m.user_id and p.place <> %(place)s""",
+        """delete from refused_exercises r using profiles p
+           where r.user_id = %(user_id)s and r.reason = 'missing' and p.user_id = r.user_id and p.place <> %(place)s""",
         row,
     )
     return db.execute(
         """insert into profiles (user_id, goal, focus, level, place, weekdays, sex, birth_date, weight_kg, pain_areas,
-                                 needs_clearance)
+                                 missing_equipment, needs_clearance)
            values (%(user_id)s, %(goal)s, %(focus)s, %(level)s, %(place)s, %(weekdays)s, %(sex)s, %(birth_date)s,
-                   %(weight_kg)s, %(pain_areas)s, %(needs_clearance)s)
+                   %(weight_kg)s, %(pain_areas)s, %(missing_equipment)s, %(needs_clearance)s)
            on conflict (user_id) do update set
              goal = excluded.goal, focus = excluded.focus, level = excluded.level, place = excluded.place,
              weekdays = excluded.weekdays, sex = excluded.sex, birth_date = excluded.birth_date, weight_kg = excluded.weight_kg,
-             pain_areas = excluded.pain_areas, needs_clearance = excluded.needs_clearance, updated_at = now(),
+             pain_areas = excluded.pain_areas, missing_equipment = excluded.missing_equipment,
+             needs_clearance = excluded.needs_clearance, updated_at = now(),
              -- A doctor's clearance only survives while the reason for it is still there.
              cleared_at = case when excluded.needs_clearance then profiles.cleared_at end
            returning *""",
@@ -95,9 +95,9 @@ def create_plan(user: User, db: Db):
     if profile["needs_clearance"] and not profile["cleared_at"]:
         raise HTTPException(403, "Antes da ficha, confirma que um médico liberou você pra treinar.")
 
-    missing = db.execute("select exercise_id from missing_exercises where user_id = %s", [user["id"]])
-    missing = {row["exercise_id"] for row in missing}
-    days = build_plan(profile, db.execute("select * from exercises order by id").fetchall(), missing)
+    refused = db.execute("select exercise_id from refused_exercises where user_id = %s", [user["id"]])
+    refused = {row["exercise_id"] for row in refused}
+    days = build_plan(profile, db.execute("select * from exercises order by id").fetchall(), refused)
     db.execute("update plans set active = false where user_id = %s and active", [user["id"]])
     plan = db.execute("insert into plans (user_id, made_by) values (%s, 'rules') returning id", [user["id"]]).fetchone()
     rows = []

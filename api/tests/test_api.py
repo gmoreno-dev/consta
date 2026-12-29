@@ -100,12 +100,12 @@ def test_everything_personal_needs_login(client, path):
     assert client.get(path).status_code == 401
 
 
-@pytest.mark.parametrize("change", [{"birth_date": "2015-01-01"}, {"weekdays": [0]}, {"weekdays": list(range(7))}, {"weight_kg": 7}])
+@pytest.mark.parametrize("change", [{"age": 17}, {"age": 200}, {"weekdays": [0]}, {"weekdays": list(range(7))}, {"weight_kg": 7}])
 def test_refuses_bad_answers(person, change):
     assert person.put("/me/profile", json=ANSWERS | change).status_code == 422
 
 
-@pytest.mark.parametrize("change", [{"health_alert": True}, {"birth_date": "1950-01-01"}])
+@pytest.mark.parametrize("change", [{"health_alert": True}, {"age": 70}])
 def test_no_plan_before_the_doctor_clears(person, change):
     person.put("/me/profile", json=ANSWERS | change)
     assert person.post("/plans").status_code == 403
@@ -182,12 +182,36 @@ def test_export_then_delete_everything(person, conn):
     assert conn.execute("select count(*) as n from workout_sets where workout_id = %s", [workout["id"]]).fetchone()["n"] == 0
 
 
-def test_rest_day_is_not_a_missed_workout(person):
+def test_rest_day_counts_as_done_but_never_locks_the_workout(person):
     rest = [d for d in range(7) if d != date.fromisoformat(person.get("/today").json()["date"]).weekday()][:5]
     person.put("/me/profile", json=ANSWERS | {"weekdays": rest})
     person.post("/plans")
-    assert person.get("/today").json()["done"]["workout"] is True
-    assert person.post("/workouts", json={}).status_code == 404
+    today = person.get("/today").json()
+    assert today["done"]["workout"] is True and today["training_day"] is False
+    assert person.post("/workouts", json={}).status_code == 200
+
+
+def test_the_workout_waits_for_who_missed_it(person, conn):
+    days = person.post("/plans").json()["days"]
+
+    def train(when, sets=True):
+        workout = person.post("/workouts", json={}).json()
+        if sets:
+            url = f"/workouts/{workout['id']}/sets/{workout['exercises'][0]['id']}/1"
+            assert person.put(url, json={"weight_kg": 10, "reps": 10}).status_code == 200
+        conn.execute("update workouts set local_date = %s where id = %s", [when, workout["id"]])
+        return workout["exercises"]
+
+    def names(day):
+        return [e["name"] for e in day["exercises"]]
+
+    order = [[e["name"] for e in train(f"2026-01-{n:02}")] for n in range(1, len(days) + 1)]
+    assert order == [names(d) for d in days]  # whatever the day of the week is
+    assert person.get("/today").json()["workout"]["kind"] == days[0]["kind"]  # and then it starts over
+    train("2026-01-20", sets=False)  # opened by mistake: does not take the turn
+    assert [e["name"] for e in train("2026-01-21")] == names(days[0])
+    person.post("/plans")  # a new plan goes on from the same point
+    assert person.get("/today").json()["workout"]["kind"] == days[1]["kind"]
 
 
 def test_health_and_sources_are_public(client):

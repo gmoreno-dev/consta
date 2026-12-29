@@ -74,9 +74,9 @@ Com a API no ar, a lista completa e testável fica em `/docs`.
 | `PUT /me/profile`, `POST /me/clearance` | Respostas das perguntas e liberação do médico |
 | `POST /plans`, `GET /plans/current` | Monta e mostra a ficha |
 | `GET /exercises/{id}/swaps` | Outros exercícios do mesmo músculo, do melhor pro pior, com o estudo de cada um |
-| `GET /exercises/{id}/recommended-swap` | O substituto que a IA recomenda, ou o das regras se ela não responder |
-| `POST /plans/current/swaps` | Troca o exercício na ficha e lembra que a academia não tem |
-| `POST /workouts`, `GET /workouts` | Começa o treino do dia e lista os treinos feitos |
+| `POST /plans/current/swaps` | Um toque: tira o exercício, a IA põe outro no lugar e a ficha lembra o motivo. Serve pra um só ou pra tudo que usa polia, barra, halter ou máquina |
+| `POST /plans/current/undo` | Desfaz a última troca |
+| `POST /workouts`, `GET /workouts` | Começa o próximo treino da fila e lista os feitos. Quem faltou encontra o mesmo treino esperando |
 | `PUT /workouts/{id}/sets/{exercise_id}/{number}` | Anota uma série. Repetir o envio não duplica |
 | `POST /workouts/{id}/finish` | Fecha o treino |
 | `GET /exercises/{id}/progress` | Histórico de carga |

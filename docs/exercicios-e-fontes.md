@@ -163,7 +163,7 @@ Tudo aqui é rascunho, menos a panturrilha:
 
 ### Quando a academia não tem a máquina
 
-A pessoa marca que a academia não tem aquele exercício e recebe uma recomendação da IA. Quem monta a lista é o código: mesmo músculo, sem os que pegam na dor dela, sem os que ela já marcou que não tem e sem os que usam o mesmo equipamento que falta. Sem polia, nenhum exercício de polia serve. Cada máquina conta como um aparelho separado. A IA só escolhe um. O que o estudo diz e o link vêm sempre do banco. Nos primeiros testes ela também escrevia o motivo, mas soltava coisa errada com cara de certa, como dizer que a mesa flexora é na mesma posição da cadeira. Por isso essa parte saiu.
+A pessoa toca em "Não tem na academia" e a IA já põe outro no lugar. Quem monta a lista é o código: mesmo músculo, sem os que pegam na dor dela, sem os que ela já marcou que não tem e sem os que usam o mesmo equipamento que falta. Sem polia, nenhum exercício de polia serve. Cada máquina conta como um aparelho separado. A IA só escolhe um. O que o estudo diz e o link vêm sempre do banco. Nos primeiros testes ela também escrevia o motivo, mas soltava coisa errada com cara de certa, como dizer que a mesa flexora é na mesma posição da cadeira. Por isso essa parte saiu.
 
 Se a IA não responder, vale a ordem das regras, que é rascunho nosso:
 
@@ -172,7 +172,9 @@ Se a IA não responder, vale a ordem das regras, que é rascunho nosso:
 
 No primeiro teste com a IA de verdade, com nove exercícios, ela concordou com as regras em cinco. No supino reto ela foi melhor: indicou o supino com halteres, as regras indicavam o inclinado, e a regra foi corrigida. Na puxada ela errou: indicou outra que usa a mesma polia. Por isso esse filtro saiu da mão dela e foi pro código.
 
-A troca vale pra semana inteira e o exercício marcado não volta nas próximas fichas. Se foi engano, ele aparece no fim da lista de trocas, e escolher ele de novo desfaz a marca.
+A troca vale pra semana inteira, o exercício não volta nas próximas fichas e dá pra desfazer com um toque. Com "Não quero fazer" é igual, só que o substituto pode usar o mesmo equipamento.
+
+Quando a academia não tem polia nenhuma, a pessoa confirma uma vez e tudo de polia sai junto. Aí são várias trocas de uma vez, então quem escolhe são as regras, pra ninguém ficar esperando a IA.
 
 ## Limites
 

@@ -13,7 +13,7 @@ router = APIRouter()
 
 
 class Start(BaseModel):
-    plan_day_id: int | None = None  # empty: the workout planned for today
+    plan_day_id: int | None = None  # empty: the next one in line
 
 
 class Set(BaseModel):
@@ -40,6 +40,20 @@ def _last_time(db: Db, user: dict, exercise_id: int) -> dict | None:
     ).fetchone()
 
 
+def _next_day(db: Db, user: dict) -> dict | None:
+    """The day after the last one trained, whatever today is: who misses Monday finds Monday's workout on Tuesday."""
+    return db.execute(
+        """with days as (
+             select d.* from plan_days d join plans p on p.id = d.plan_id where p.user_id = %(user)s and p.active),
+           last as (
+             select d.weekday from workouts w join plan_days d on d.id = w.plan_day_id
+             where w.user_id = %(user)s and w.local_date < %(today)s and exists (select from workout_sets s where s.workout_id = w.id)
+             order by w.local_date desc limit 1)
+           select id, kind from days order by weekday <= coalesce((select weekday from last), -1), weekday limit 1""",
+        {"user": user["id"], "today": user["today"]},
+    ).fetchone()
+
+
 def _own_workout(db: Db, user: dict, workout_id: int) -> dict:
     workout = db.execute(
         "select * from workouts where id = %s and user_id = %s", [workout_id, user["id"]]
@@ -52,18 +66,19 @@ def _own_workout(db: Db, user: dict, workout_id: int) -> dict:
 @router.post("/workouts")
 def start_workout(start: Start, user: User, db: Db):
     """Starts today's workout, or returns the one already started."""
-    day = db.execute(
-        """select d.id from plan_days d join plans p on p.id = d.plan_id
-           where p.user_id = %s and p.active
-           and case when %s::bigint is null then d.weekday = extract(isodow from %s::date) - 1 else d.id = %s end""",
-        [user["id"], start.plan_day_id, user["today"], start.plan_day_id],
-    ).fetchone()
+    if start.plan_day_id is None:
+        day = _next_day(db, user)
+    else:
+        day = db.execute(
+            "select d.id from plan_days d join plans p on p.id = d.plan_id where p.user_id = %s and p.active and d.id = %s",
+            [user["id"], start.plan_day_id],
+        ).fetchone()
     workout = db.execute(
         "select * from workouts where user_id = %s and local_date = %s", [user["id"], user["today"]]
     ).fetchone()
     if not workout:
         if not day:
-            raise HTTPException(404, "Hoje é folga. Escolhe um treino da ficha se quiser treinar mesmo assim.")
+            raise HTTPException(404, "Esse treino não está na sua ficha.")
         workout = db.execute(
             """insert into workouts (user_id, plan_day_id, local_date) values (%s, %s, %s)
                on conflict (user_id, local_date) do update set local_date = excluded.local_date returning *""",
@@ -148,22 +163,21 @@ def today(user: User, db: Db):
         "select protein_g, water_ml, slept_enough from daily_logs where user_id = %s and local_date = %s",
         [user["id"], user["today"]],
     ).fetchone() or {"protein_g": 0, "water_ml": 0, "slept_enough": None}
-    day = db.execute(
-        """select
-             (select d.kind from plan_days d join plans p on p.id = d.plan_id
-              where p.user_id = %(user)s and p.active and d.weekday = extract(isodow from %(today)s::date) - 1) as planned,
-             exists (select from workouts where user_id = %(user)s and local_date = %(today)s
-                     and finished_at is not null) as trained""",
-        {"user": user["id"], "today": user["today"]},
+    workout = db.execute(
+        """select d.kind, w.finished_at from workouts w left join plan_days d on d.id = w.plan_day_id
+           where w.user_id = %s and w.local_date = %s""",
+        [user["id"], user["today"]],
     ).fetchone()
+    training_day = user["today"].weekday() in profile["weekdays"]
     water = water_target_ml(profile["sex"])
     return {
         "date": user["today"],
-        "planned_workout": day["planned"],
+        "training_day": training_day,
+        "workout": workout or _next_day(db, user),
         "protein": {"g": log["protein_g"], "target_g": protein_target(profile["weight_kg"])},
         "water": {"ml": log["water_ml"], "target_ml": water},
         "done": {
-            "workout": day["trained"] or day["planned"] is None,  # a rest day counts as done
+            "workout": bool(workout and workout["finished_at"]) or not training_day,  # a rest day counts as done
             "protein": protein_done(log["protein_g"], profile["weight_kg"]),
             "water": log["water_ml"] >= water,
             "sleep": log["slept_enough"] is True,

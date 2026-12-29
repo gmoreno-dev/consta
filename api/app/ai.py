@@ -7,7 +7,7 @@ from threading import BoundedSemaphore
 import httpx2
 
 MODEL = "openai/gpt-oss-120b"
-RULES = """Você escolhe o substituto de um exercício que a academia da pessoa não tem.
+RULES = """Você escolhe o substituto de um exercício que a pessoa não vai fazer.
 Escolha um id da lista "opcoes". Siga esta ordem:
 1. Se alguma opção tem "mesmo_movimento" verdadeiro, escolha entre elas. Entre elas, prefira a mesma posição do corpo.
 2. Depois disso, escolha a melhor nota, nesta ordem: venceu, empatou, cresceu, sem estudo. Se o objetivo for força, prefira o que \
@@ -20,7 +20,7 @@ SCHEMA = {"type": "object", "properties": {"id": {"type": "integer"}}, "required
 _turn = BoundedSemaphore(2)
 
 
-def question(missing: dict, options: list[dict], goal: str) -> str:
+def question(old: dict, options: list[dict], goal: str) -> str:
     """Everything that leaves the app. Nothing here says who the person is."""
     gear = {"barbell": "barra", "dumbbell": "halter", "cable": "polia", "machine": "máquina"}
     grades = {"won": "venceu", "tied": "empatou", "grew": "cresceu", "none": "sem estudo"}
@@ -31,13 +31,13 @@ def question(missing: dict, options: list[dict], goal: str) -> str:
 
     return json.dumps(
         {
-            "falta": show(missing),
+            "sai": show(old),
             "objetivo": goals[goal],
             "opcoes": [
                 {
                     "id": e["id"],
                     **show(e),
-                    "mesmo_movimento": e["movement"] == missing["movement"],
+                    "mesmo_movimento": e["movement"] == old["movement"],
                     "nota": grades[e["grade"]],
                     "sobre": e["why"],
                 }
