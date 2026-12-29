@@ -13,6 +13,11 @@ from migrate import migrate
 load_dotenv()
 
 
+@pytest.fixture(autouse=True)
+def no_ai(monkeypatch):
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)  # a test never spends the free questions
+
+
 @pytest.fixture
 def conn():
     url = os.getenv("TEST_DATABASE_URL")

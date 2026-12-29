@@ -6,9 +6,10 @@ from pydantic import AfterValidator, BaseModel, Field
 
 from app.account import User
 from app.db import Db
-from app.engine.plan import allowed, build_plan
+from app.engine.plan import build_plan
 
 router = APIRouter()
+Muscle = Literal["chest", "back", "shoulders", "biceps", "triceps", "quads", "hamstrings", "calves"]
 PainArea = Literal["neck", "shoulder", "elbow", "wrist", "lower_back", "hip", "knee", "ankle"]
 
 
@@ -20,13 +21,14 @@ def _two_to_six_days(days: set[int]) -> set[int]:
 
 class Answers(BaseModel):
     model_config = {"json_schema_extra": {"examples": [
-        {"goal": "muscle", "level": "returning", "place": "gym", "weekdays": [0, 1, 3, 4], "sex": "male",
+        {"goal": "muscle", "level": "returning", "place": "gym", "weekdays": [0, 1, 3, 4], "focus": ["biceps"], "sex": "male",
          "birth_date": "2000-01-31", "weight_kg": 70, "pain_areas": [], "health_alert": False}
     ]}}  # fmt: skip
 
     goal: Literal["muscle", "strength", "health"]
     level: Literal["new", "returning", "trained"]
     place: Literal["gym", "home_dumbbells"]
+    focus: Annotated[set[Muscle], Field(max_length=3)] = set()  # muscles that get more sets
     weekdays: Annotated[set[Annotated[int, Field(ge=0, le=6)]], AfterValidator(_two_to_six_days)]  # 0 is Monday
     sex: Literal["male", "female"] | None = None
     birth_date: date
@@ -47,16 +49,24 @@ def save_profile(answers: Answers, user: User, db: Db):
     row = answers.model_dump(exclude={"health_alert"}) | {
         "user_id": user["id"],
         "weekdays": sorted(answers.weekdays),
+        "focus": sorted(answers.focus),
         "pain_areas": sorted(answers.pain_areas),
         "needs_clearance": answers.health_alert or age >= 70,
     }
+    # What was missing in the gym says nothing about home, and the other way around.
+    db.execute(
+        """delete from missing_exercises m using profiles p
+           where m.user_id = %(user_id)s and p.user_id = m.user_id and p.place <> %(place)s""",
+        row,
+    )
     return db.execute(
-        """insert into profiles (user_id, goal, level, place, weekdays, sex, birth_date, weight_kg, pain_areas, needs_clearance)
-           values (%(user_id)s, %(goal)s, %(level)s, %(place)s, %(weekdays)s, %(sex)s, %(birth_date)s,
+        """insert into profiles (user_id, goal, focus, level, place, weekdays, sex, birth_date, weight_kg, pain_areas,
+                                 needs_clearance)
+           values (%(user_id)s, %(goal)s, %(focus)s, %(level)s, %(place)s, %(weekdays)s, %(sex)s, %(birth_date)s,
                    %(weight_kg)s, %(pain_areas)s, %(needs_clearance)s)
            on conflict (user_id) do update set
-             goal = excluded.goal, level = excluded.level, place = excluded.place, weekdays = excluded.weekdays,
-             sex = excluded.sex, birth_date = excluded.birth_date, weight_kg = excluded.weight_kg,
+             goal = excluded.goal, focus = excluded.focus, level = excluded.level, place = excluded.place,
+             weekdays = excluded.weekdays, sex = excluded.sex, birth_date = excluded.birth_date, weight_kg = excluded.weight_kg,
              pain_areas = excluded.pain_areas, needs_clearance = excluded.needs_clearance, updated_at = now(),
              -- A doctor's clearance only survives while the reason for it is still there.
              cleared_at = case when excluded.needs_clearance then profiles.cleared_at end
@@ -85,7 +95,9 @@ def create_plan(user: User, db: Db):
     if profile["needs_clearance"] and not profile["cleared_at"]:
         raise HTTPException(403, "Antes da ficha, confirma que um médico liberou você pra treinar.")
 
-    days = build_plan(profile, db.execute("select * from exercises order by id").fetchall())
+    missing = db.execute("select exercise_id from missing_exercises where user_id = %s", [user["id"]])
+    missing = {row["exercise_id"] for row in missing}
+    days = build_plan(profile, db.execute("select * from exercises order by id").fetchall(), missing)
     db.execute("update plans set active = false where user_id = %s and active", [user["id"]])
     plan = db.execute("insert into plans (user_id, made_by) values (%s, 'rules') returning id", [user["id"]]).fetchone()
     rows = []
@@ -114,24 +126,10 @@ def current_plan(user: User, db: Db):
     plan["days"] = db.execute(
         """select d.id, d.weekday, d.kind,
                   json_agg(json_build_object('id', e.id, 'name', e.name, 'muscle', e.muscle, 'equipment', e.equipment,
-                           'sets', x.sets, 'min_reps', x.min_reps, 'max_reps', x.max_reps) order by x.position) as exercises
+                           'sets', x.sets, 'min_reps', x.min_reps, 'max_reps', x.max_reps, 'grade', e.grade,
+                           'why', e.why, 'source', e.source, 'source_url', e.source_url) order by x.position) as exercises
            from plan_days d join plan_exercises x on x.plan_day_id = d.id join exercises e on e.id = x.exercise_id
            where d.plan_id = %s group by d.id order by d.weekday""",
         [plan["id"]],
     ).fetchall()
     return plan
-
-
-@router.get("/exercises/{exercise_id}/swaps")
-def swaps(exercise_id: int, user: User, db: Db):
-    """Other exercises for the same muscle that this person can do."""
-    profile = get_profile(db, user["id"])
-    same_muscle = db.execute(
-        """select * from exercises where id <> %s
-           and muscle = (select muscle from exercises where id = %s) order by compound desc, id""",
-        [exercise_id, exercise_id],
-    ).fetchall()
-    return [
-        {k: e[k] for k in ("id", "name", "muscle", "equipment", "min_reps", "max_reps")}
-        for e in allowed(same_muscle, profile["place"], profile["pain_areas"])
-    ]

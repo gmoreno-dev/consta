@@ -32,11 +32,11 @@ Pesquisa de 29/12/2026. Serve pra IA escolher exercícios com base em estudo, e 
 
 **Descer bem importa mais que subir na ponta.** Em 42 mulheres, fazer só a metade de baixo do movimento cresceu 15,2% na parte de dentro. O movimento completo cresceu 6,7% e só a metade de cima, 3,4% ([Kassiano 2023](https://doi.org/10.1519/JSC.0000000000004460), não li inteiro). Em 23 pessoas treinadas, a metade de baixo foi um pouco melhor que o movimento completo com repetições extras no fim, mas a diferença é fraca e os autores pedem cautela ([Larsen 2025](https://doi.org/10.1002/ejsc.70030)).
 
-**Doze séries ganham de seis.** Em 61 mulheres que nunca tinham treinado, 12 séries por semana deram 12,0% e 6 séries deram 6,9%, com 15 a 20 repetições. Nove séries não se separaram de nenhuma das duas ([Kassiano 2024](https://doi.org/10.1055/a-2316-7885), não li inteiro). Hoje o app dá 6.
+**Doze séries ganham de seis.** Em 61 mulheres que nunca tinham treinado, 12 séries por semana deram 12,0% e 6 séries deram 6,9%, com 15 a 20 repetições. Nove séries não se separaram de nenhuma das duas ([Kassiano 2024](https://doi.org/10.1055/a-2316-7885), não li inteiro).
 
 **Pé virado:** ponta pra fora puxou mais a parte de dentro (8,4% contra 3,8%) e ponta pra dentro puxou mais a de fora (9,1% contra 5,5%), em 22 homens ([Nunes 2020](https://doi.org/10.1519/JSC.0000000000003674), não li inteiro). É ajuste fino, não precisa entrar no app agora.
 
-**No app (proposta):** em pé vira o principal. Sentado fica como segundo exercício ou pra quem não consegue fazer em pé. A dica da tela é "desce até esticar bem".
+**No app:** todas as séries são em pé. Sentado só entra pra quem não consegue ou não tem como fazer em pé, porque nem no músculo de baixo ele ganhou. A dica da tela vai ser "desce até esticar bem".
 
 ## Bíceps
 
@@ -55,7 +55,7 @@ Pesquisa de 29/12/2026. Serve pra IA escolher exercícios com base em estudo, e 
 
 **Quantas séries:** em 49 homens treinados, 9, 18 e 27 séries por semana fizeram o bíceps crescer, sem diferença clara entre elas ([Heaselgrave 2019](https://doi.org/10.1123/ijspp.2018-0427), não li inteiro).
 
-**No app (proposta):** numa semana com dois dias de bíceps, um dia de rosca inclinada e outro de rosca Scott.
+**No app:** a rosca inclinada e a rosca Scott se revezam entre os dias.
 
 ## Peito
 
@@ -69,7 +69,7 @@ Pesquisa de 29/12/2026. Serve pra IA escolher exercícios com base em estudo, e 
 
 **Inclinado pra parte de cima do peito: prova fraca.** Um estudo com iniciantes viu mais crescimento em cima com o banco a 44 graus. Só que o músculo foi medido em 10 pessoas por grupo, o grupo do inclinado já começou com o peito mais grosso, e um ganho de uns 60% treinando uma vez por semana é grande demais pra ser só músculo ([Chaves 2020](https://doi.org/10.70252/FDNB1158), lido por um resumo automático do texto completo). Faz sentido usar, mas o app não pode prometer.
 
-**No app (proposta):** um supino e um crucifixo ou peck deck, com o inclinado aparecendo uma vez por semana.
+**No app:** os três supinos se revezam entre os dias, e o inclinado aparece uma vez por semana. Com 5 séries ou mais no dia, entra também um crucifixo ou o peck deck.
 
 ## Tríceps
 
@@ -77,7 +77,7 @@ Pesquisa de 29/12/2026. Serve pra IA escolher exercícios com base em estudo, e 
 
 **Supino não basta.** Em 43 homens, a cabeça longa do tríceps cresceu mais em quem fez exercício de tríceps do que em quem só fez supino ([Brandão 2020](https://doi.org/10.1519/JSC.0000000000003550), não li inteiro).
 
-**No app (proposta):** entra "Tríceps na polia acima da cabeça" como principal. Quem tem dor no ombro ou no cotovelo fica com a polia normal, que também cresce.
+**No app:** o tríceps na polia acima da cabeça é o principal. Quem marca dor no ombro ou no cotovelo fica com a polia normal, que também cresce.
 
 ## Ombro
 
@@ -85,13 +85,13 @@ Pesquisa de 29/12/2026. Serve pra IA escolher exercícios com base em estudo, e 
 
 **Sem estudo:** não achei nenhum que medisse o ombro depois de semanas de desenvolvimento, nem um que comparasse exercícios pra parte de trás.
 
-**No app (proposta):** a elevação lateral vira obrigatória em toda ficha de massa, porque o supino treina pouco o lado do ombro. O desenvolvimento passa a ser opcional.
+**No app:** a elevação lateral entra em toda ficha de massa, porque o supino treina pouco o lado do ombro. O desenvolvimento só aparece nos dias com 5 séries ou mais de ombro.
 
 ## Costas
 
 **Aqui a ciência ainda deve.** Não achei nenhum estudo publicado que comparasse puxada com remada medindo as costas. Uma revisão de 2026 confirma o buraco: diz que peito, costas e trapézio quase não foram investigados nesse tipo de comparação ([Pedrosa 2026](https://doi.org/10.1055/a-2733-7605)). Existe um estudo registrado que faria exatamente isso, puxada contra remada com ressonância em 20 pessoas, na Universidade da Colúmbia Britânica. No registro, ele terminaria em julho de 2026, mas não tem resultado lá e a última atualização é de janeiro ([NCT07360236](https://clinicaltrials.gov/study/NCT07360236)).
 
-**No app (proposta):** continua como está, alternando puxada e remada. É rascunho, e a tela não deve dizer que tem estudo.
+**No app:** alterna puxada e remada. É rascunho, e o próprio app diz que não achamos estudo.
 
 ## Quadríceps e glúteo
 
@@ -103,7 +103,7 @@ Pesquisa de 29/12/2026. Serve pra IA escolher exercícios com base em estudo, e 
 
 **Elevação pélvica e agachamento empatam no glúteo**, e o agachamento cresce mais a coxa ([Plotkin 2023](https://doi.org/10.3389/fphys.2023.1279170), não li inteiro). Em 2026 saiu uma correção: a máquina do estudo foi doada pela empresa de um dos autores e o registro foi feito depois. A revista diz que os números não mudam ([correção](https://doi.org/10.3389/fphys.2026.1987823)).
 
-**No app (proposta):** todo treino de massa pra perna leva um composto e a extensora. Foco em glúteo fica pra depois, porque hoje ele nem existe como músculo separado no banco.
+**No app:** agachamento, leg press e extensora se revezam, e com 5 séries ou mais no dia sempre tem um composto e a extensora. Foco em glúteo fica pra depois, porque hoje ele nem existe como músculo separado no banco.
 
 ## Posterior de coxa
 
@@ -111,7 +111,7 @@ Pesquisa de 29/12/2026. Serve pra IA escolher exercícios com base em estudo, e 
 
 **Flexora e stiff se completam.** O stiff cresceu mais um dos músculos de trás, o semimembranoso (11,2%) ([Morin 2026](https://doi.org/10.1249/MSS.0000000000004142), não li inteiro). A resposta varia muito de pessoa pra pessoa ([Frouin 2024](https://doi.org/10.1111/sms.14608), não li inteiro).
 
-**No app (proposta):** entra a "Cadeira flexora" como principal. A mesa fica pra quando a academia não tiver a cadeira.
+**No app:** a cadeira flexora e o stiff dividem as séries. A mesa fica pra quando a academia não tiver a cadeira.
 
 ## Regras gerais que saem daqui
 
@@ -122,7 +122,7 @@ Pesquisa de 29/12/2026. Serve pra IA escolher exercícios com base em estudo, e 
 - **Séries indiretas:** contar meia série de bíceps pra cada série de costas foi o jeito que melhor explicou os resultados, juntando 67 estudos ([Pelland 2026](https://doi.org/10.1007/s40279-025-02344-w), não li inteiro). O mesmo vale pra tríceps com supino.
 - **Treinar mais músculos não rouba ganho:** fazer perna junto não atrapalhou o crescimento do braço, em iniciantes ([Kataoka 2026](https://doi.org/10.1519/JSC.0000000000005439), não li inteiro).
 
-## O que mudar no app
+## Como isso entrou no app
 
 ### Exercícios novos
 
@@ -134,18 +134,20 @@ Pesquisa de 29/12/2026. Serve pra IA escolher exercícios com base em estudo, e 
 | Rosca Scott | Bíceps | Venceu por pouco no braquial e perto do cotovelo |
 | Peck deck | Peito | Cresceu em cima e no meio |
 
-### A nota de cada exercício que já temos
+### A nota de cada exercício
 
 | Músculo | Venceu | Empatou | Cresceu | Sem estudo |
 |---|---|---|---|---|
-| Peito | Supino inclinado (prova fraca) | Supino reto, supino com halteres, crucifixo com halteres | | Crucifixo na polia |
+| Peito | | Supino reto, supino com halteres, crucifixo com halteres | Supino inclinado, peck deck | Crucifixo na polia |
 | Costas | | | | Todas as puxadas e remadas |
 | Ombro | | Elevação lateral | | Desenvolvimento |
-| Bíceps | Rosca alternada (contra a remada) | | | Rosca direta, rosca martelo |
-| Tríceps | | | Tríceps na polia | Tríceps corda, francês, coice |
+| Bíceps | Rosca inclinada, rosca Scott, rosca alternada (contra a remada) | | | Rosca direta, rosca martelo |
+| Tríceps | Tríceps na polia acima da cabeça | | Tríceps na polia | Tríceps corda, francês, coice |
 | Quadríceps | Cadeira extensora (no reto femoral) | Leg press, agachamento | | Afundo, agachamento com halter |
-| Posterior | | | Stiff, mesa flexora | Terra romeno, stiff com halteres, flexora com halter |
+| Posterior | Cadeira flexora | | Stiff, mesa flexora | Terra romeno, stiff com halteres, flexora com halter |
 | Panturrilha | Em pé | | Sentado | Versões com halter |
+
+O supino inclinado venceu no único teste que achei, mas ficou com "cresceu" porque a prova é fraca demais pra prometer.
 
 Duas aproximações nessa tabela: a rosca alternada recebeu a nota da rosca com halter de um braço só, e o agachamento livre recebeu a do agachamento no Smith.
 
@@ -155,14 +157,21 @@ O tríceps francês usa a mesma posição de braço que venceu na polia, mas ele
 
 Tudo aqui é rascunho, menos a panturrilha:
 
-- Panturrilha em foco: 12 séries por semana, como no estudo.
-- Bíceps ou tríceps em foco: 10 séries diretas.
-- Músculo grande em foco: 14 séries, abaixo da faixa de 18 a 20 em que a diretriz diz que o ganho perde fôlego.
-- No máximo 3 focos, pra caber no dia de 26 séries. O que sobrar de tempo sai dos músculos fora do foco, sem descer de 6 séries.
+- Panturrilha em foco ganha 6 séries por semana. Na ficha de massa, vai de 6 pra 12, como no estudo.
+- Qualquer outro músculo em foco ganha 4. Na ficha de massa, bíceps e tríceps vão de 6 pra 10, e os grandes, de 10 pra 14. É abaixo da faixa de 18 a 20 em que a diretriz diz que o ganho perde fôlego.
+- São no máximo 3 focos. Se o dia passar de 26 séries, primeiro diminuem os músculos fora do foco, sem descer de 6 séries nos grandes e 4 nos pequenos. Só depois o foco encolhe. Com 2 dias de treino quase não sobra espaço: três focos de uma vez viram um empurrãozinho.
 
-### O que a IA recebe
+### Quando a academia não tem a máquina
 
-Pra cada exercício liberado: nome, músculo, nota (venceu, empatou, cresceu ou sem estudo), o motivo em uma frase e o endereço do estudo, tudo vindo do banco. Ela escolhe dentro da lista e explica com a frase que recebeu. Não escreve número nem fonte por conta própria. Quando a nota for "sem estudo", a explicação diz que é escolha prática.
+A pessoa marca que a academia não tem aquele exercício e recebe uma recomendação da IA. Quem monta a lista é o código: mesmo músculo, sem os que pegam na dor dela e sem os que ela já marcou que não tem. A IA escolhe um e escreve uma frase dizendo o que ele tem de parecido. Se ela citar número, estudo ou saúde, a frase é descartada. O que o estudo diz e o link vêm sempre do banco.
+
+Se a IA não responder, vale a ordem das regras, que é rascunho nosso:
+
+1. Exercícios que não usam o equipamento que falta. Sem polia, nenhum exercício de polia serve. Cada máquina conta como um aparelho separado.
+2. O mesmo movimento.
+3. O que vem primeiro na ficha.
+
+A troca vale pra semana inteira e o exercício marcado não volta nas próximas fichas. Se foi engano, ele aparece no fim da lista de trocas, e escolher ele de novo desfaz a marca.
 
 ## Limites
 

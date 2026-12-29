@@ -1,8 +1,9 @@
-from itertools import product
+from itertools import combinations, product
 
 import pytest
 
-from app.engine.plan import LARGE, MAX_SETS_A_DAY, allowed, build_plan, sets_by_day
+from app.engine.plan import LARGE, MAX_SETS_A_DAY, allowed, build_plan, rank_swaps, sets_by_day
+from app.engine.split import MUSCLES
 
 GOALS, LEVELS, DAYS = ("muscle", "strength", "health"), ("new", "returning", "trained"), (2, 3, 4, 5, 6)
 PAIN = ["neck", "shoulder", "elbow", "wrist", "lower_back", "hip", "knee", "ankle"]
@@ -20,13 +21,37 @@ def test_weekly_sets_follow_the_guideline(goal, level, days):
             assert sum(sets) >= 10
 
 
+@pytest.mark.parametrize("goal,level,days", list(product(GOALS, LEVELS, DAYS)))
+def test_focus_gets_more_and_the_rest_keeps_enough(goal, level, days):
+    plain = _week(sets_by_day(goal, level, days))
+    for size in (1, 2, 3):
+        for focus in combinations(MUSCLES["full"], size):
+            plan = sets_by_day(goal, level, days, focus)
+            assert max(sum(day.values()) for day in plan) <= MAX_SETS_A_DAY
+            week = _week(plan)
+            assert all(week[m] >= (6 if m in LARGE else 4) for m in week)
+            assert all(week[m] <= 20 for m in week)
+            if days >= 3:
+                assert all(week[m] > plain[m] for m in focus)
+
+
+def test_focus_on_calves_reaches_the_twelve_sets_of_the_study():
+    assert _week(sets_by_day("muscle", "trained", 4, ["biceps", "chest", "calves"])) == {
+        "chest": 14, "back": 10, "shoulders": 10, "triceps": 6, "biceps": 10, "quads": 10, "hamstrings": 10, "calves": 12,
+    }  # fmt: skip
+
+
+def _week(plan):
+    return {m: sum(day.get(m, 0) for day in plan) for m in MUSCLES["full"]}
+
+
 @pytest.mark.parametrize("place,days,goal", list(product(("gym", "home_dumbbells"), DAYS, GOALS)))
 @pytest.mark.parametrize("pain", [[], ["lower_back"], ["shoulder", "knee"], PAIN])
 def test_plan_only_uses_allowed_exercises(conn, place, days, goal, pain):
     exercises = conn.execute("select * from exercises order by id").fetchall()
     ok = {e["id"]: e for e in allowed(exercises, place, pain)}
     assert not any(set(e["pain_areas"]) & set(pain) for e in ok.values())
-    profile = {"goal": goal, "level": "trained", "place": place, "weekdays": range(days), "pain_areas": pain}
+    profile = {"goal": goal, "level": "trained", "place": place, "weekdays": range(days), "pain_areas": pain, "focus": []}
     plan = build_plan(profile, exercises)
     for day, expected in zip(plan, sets_by_day(goal, "trained", days), strict=True):
         ids = [e["exercise_id"] for e in day["exercises"]]
@@ -41,8 +66,43 @@ def test_plan_only_uses_allowed_exercises(conn, place, days, goal, pain):
 def test_a_day_never_repeats_the_same_movement(conn):
     exercises = conn.execute("select * from exercises order by id").fetchall()
     name = {e["id"]: e["name"] for e in exercises}
-    profile = {"goal": "muscle", "level": "trained", "place": "gym", "weekdays": range(5), "pain_areas": []}
+    profile = {"goal": "muscle", "level": "trained", "place": "gym", "weekdays": range(5), "pain_areas": [], "focus": []}
     for day in build_plan(profile, exercises):
         first_words = [name[e["exercise_id"]].split()[0] for e in day["exercises"]]
         assert first_words.count("Puxada") <= 1 and first_words.count("Remada") <= 1
         assert not {"Stiff", "Terra"} <= set(first_words)
+
+
+def test_the_plan_follows_the_studies(conn):
+    exercises = conn.execute("select * from exercises order by id").fetchall()
+    name = {e["id"]: e["name"] for e in exercises}
+    profile = {"goal": "muscle", "level": "trained", "place": "gym", "weekdays": range(4), "pain_areas": [], "focus": ["calves"]}
+
+    def names(missing=(), **change):
+        gone = [e["id"] for e in exercises if e["name"] in missing]
+        return {name[e["exercise_id"]] for day in build_plan(profile | change, exercises, gone) for e in day["exercises"]}
+
+    plan = names()
+    assert {"Cadeira flexora", "Panturrilha em pé", "Tríceps na polia acima da cabeça", "Cadeira extensora"} <= plan
+    assert {"Rosca inclinada", "Rosca Scott", "Elevação lateral"} <= plan
+    assert not {"Mesa flexora", "Panturrilha sentado"} & plan  # both lost
+    assert "Panturrilha em pé com halter" in names(missing=["Panturrilha em pé"])
+    assert "Desenvolvimento" in names(goal="strength")  # strength starts with the heavy lifts
+    assert names(missing=list(name.values())) == plan  # nothing left: still a plan to swap from
+
+
+@pytest.mark.parametrize(
+    "missing,best",
+    [
+        ("Panturrilha em pé", "Panturrilha em pé com halter"),
+        ("Cadeira flexora", "Mesa flexora"),
+        ("Leg press", "Agachamento livre"),
+        ("Tríceps na polia acima da cabeça", "Tríceps francês"),  # and no other cable exercise
+        ("Puxada na frente", "Remada curvada"),
+    ],
+)
+def test_best_swap_does_not_need_the_missing_gear(conn, missing, best):
+    exercises = conn.execute("select *, false as missing, false as same_day from exercises").fetchall()
+    old = next(e for e in exercises if e["name"] == missing)
+    others = [e for e in exercises if e["muscle"] == old["muscle"] and e is not old and "gym" in e["places"]]
+    assert rank_swaps(old, others)[0]["name"] == best

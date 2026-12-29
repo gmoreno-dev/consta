@@ -24,7 +24,8 @@ A base de tudo é a diretriz de 2026 do ACSM, o colégio americano de medicina d
 - Quem nunca treinou começa com 6 séries por músculo grande, não 10.
 - Um dia tem no máximo 26 séries, uns 70 minutos. Por isso, com 2 dias por semana, a ficha de massa chega a 8 séries por músculo grande, abaixo das 10 da diretriz. O app precisa dizer isso.
 - Pra força, os exercícios compostos ficam em 4 a 6 repetições, que é onde cabe uma carga de 80% ou mais.
-- Um exercício só no dia pra aquele músculo é composto. Dois são um composto e um isolado, pra não repetir o mesmo movimento.
+- Com menos de 5 séries no dia, o músculo tem um exercício só. Com 5 ou mais, tem dois, de movimentos diferentes, com metade das séries pra cada. Quais entram primeiro sai da [pesquisa sobre exercícios](exercicios-e-fontes.md). Na ficha de força, os compostos vêm antes de tudo.
+- Quem escolhe até 3 músculos de foco ganha séries extras neles. A conta também está lá.
 - Treino em casa sem nenhum equipamento ficou fora da v1: sem peso, não dá pra treinar costas e bíceps direito.
 
 ### 2. Primeira carga
@@ -51,7 +52,7 @@ A base de tudo é a diretriz de 2026 do ACSM, o colégio americano de medicina d
 
 ### 4. Trocar exercício
 
-**No app:** a troca vale só pro treino do dia, por outro exercício do mesmo músculo dentro da lista liberada. A ficha continua a mesma até a revisão. O histórico de carga é separado por exercício.
+**No app:** são duas trocas, sempre por outro exercício do mesmo músculo dentro da lista liberada. Máquina ocupada: vale só pro treino do dia e a ficha continua a mesma. Máquina que a academia não tem: muda a ficha, e o exercício não volta nas próximas. Nesse caso a IA recomenda o substituto. O histórico de carga é separado por exercício.
 
 **O que sustenta:** máquina e peso livre empataram em ganho de músculo ([Haugen 2023](https://doi.org/10.1186/s13102-023-00713-4)), mas a diretriz considera que ainda faltam dados pra cravar isso. Em força, ela não viu diferença ([Currier 2026](https://doi.org/10.1249/mss.0000000000003897)). Variar um pouco parece ajudar, e trocar demais e sem critério pode atrapalhar ([Kassiano 2022](https://doi.org/10.1519/jsc.0000000000004258), não li inteiro). Os estudos de cada exercício estão em [exercicios-e-fontes.md](exercicios-e-fontes.md).
 

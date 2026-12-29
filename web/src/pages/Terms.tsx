@@ -31,7 +31,10 @@ export default function Terms() {
         <h2>Quais dados a Consta guarda</h2>
         <ul>
           <li>Da conta: nome, e-mail, fuso horário e a senha embaralhada, que nem a gente consegue ler.</li>
-          <li>Da ficha: objetivo, experiência, local, dias de treino, sexo, se você quiser dizer, nascimento, peso e onde dói.</li>
+          <li>
+            Da ficha: objetivo, músculos de foco, experiência, local, exercícios que sua academia não tem, dias de treino, sexo, se
+            você quiser dizer, nascimento, peso e onde dói.
+          </li>
           <li>Da triagem: só se você precisa ou não da liberação de um médico. O que você respondeu em cada pergunta não fica guardado.</li>
           <li>Do dia a dia: treinos, cargas, proteína, água e sono que você anotar.</li>
         </ul>
@@ -39,8 +42,15 @@ export default function Terms() {
         <h2>Pra que eles servem</h2>
         <p>
           Só pra montar sua ficha, sugerir cargas e mostrar seu progresso. Dado de saúde só é usado porque você autorizou no
-          cadastro. A Consta não vende dados, não mostra anúncio e não usa rastreador. Hoje nenhum dado seu vai pra uma
-          inteligência artificial. Se isso mudar, esta página muda antes.
+          cadastro. A Consta não vende dados, não mostra anúncio e não usa rastreador.
+        </p>
+
+        <h2>O que vai pra inteligência artificial</h2>
+        <p>
+          Quando você pede uma sugestão de troca, a Consta manda pra Groq, uma empresa de IA dos Estados Unidos, o nome do
+          exercício que falta, seu objetivo e a lista dos exercícios que podem entrar no lugar. Seu nome, e-mail, idade, peso e
+          onde dói não vão junto. A Groq diz que não guarda essas perguntas, a não ser por até 30 dias pra investigar falha ou
+          abuso.
         </p>
 
         <h2>Onde eles ficam</h2>

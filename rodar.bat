@@ -9,6 +9,7 @@ if not exist "%VENV%\Scripts\python.exe" (
   py -3.13 -m venv "%VENV%" || py -m venv "%VENV%" || python -m venv "%VENV%" || goto fim
 )
 "%VENV%\Scripts\python.exe" -m pip install -q --disable-pip-version-check -r requirements.txt || goto fim
+"%VENV%\Scripts\python.exe" migrate.py || goto fim
 start "Consta API" "%VENV%\Scripts\python.exe" -m uvicorn app.main:app --reload
 cd /d "%~dp0web"
 echo Preparando o site...

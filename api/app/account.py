@@ -185,6 +185,9 @@ def export(user: User, db: Db):
                join exercises e on e.id = x.exercise_id
                where p.user_id = %s order by p.id, d.weekday, x.position"""
         ),
+        "missing_exercises": rows(
+            "select e.name from missing_exercises m join exercises e on e.id = m.exercise_id where m.user_id = %s"
+        ),
         "workouts": rows("select local_date, finished_at from workouts where user_id = %s order by local_date"),
         "sets": rows(
             """select w.local_date, e.name, s.set_number, s.weight_kg, s.reps, s.reps_left

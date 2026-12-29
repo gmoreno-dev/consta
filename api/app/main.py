@@ -3,13 +3,14 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app import account, plans, workouts
+from app import account, plans, swaps, workouts
 from app.engine.sources import SOURCES
 
 load_dotenv()
 app = FastAPI(title="Consta", max_body_size=64 * 1024)  # nothing sent here is bigger, and a huge body fills the memory
 app.include_router(account.router)
 app.include_router(plans.router)
+app.include_router(swaps.router)
 app.include_router(workouts.router)
 
 
