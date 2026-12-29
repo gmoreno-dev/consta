@@ -168,9 +168,9 @@ A pessoa marca que a academia não tem aquele exercício e recebe uma recomenda�
 Se a IA não responder, vale a ordem das regras, que é rascunho nosso:
 
 1. O mesmo movimento.
-2. O que vem primeiro na ficha.
+2. O que vem primeiro na ficha e, no empate, o de nota melhor.
 
-Testei com nove exercícios na IA de verdade. Em seis ela concordou com as regras. No supino reto ela foi melhor: indicou o supino com halteres, e as regras, o inclinado. Na puxada ela errou, indicou outra que usa a mesma polia, e foi por isso que esse filtro saiu da mão dela e foi pro código.
+No primeiro teste com a IA de verdade, com nove exercícios, ela concordou com as regras em cinco. No supino reto ela foi melhor: indicou o supino com halteres, as regras indicavam o inclinado, e a regra foi corrigida. Na puxada ela errou: indicou outra que usa a mesma polia. Por isso esse filtro saiu da mão dela e foi pro código.
 
 A troca vale pra semana inteira e o exercício marcado não volta nas próximas fichas. Se foi engano, ele aparece no fim da lista de trocas, e escolher ele de novo desfaz a marca.
 

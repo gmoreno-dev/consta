@@ -4,6 +4,7 @@ from itertools import groupby
 from app.engine.split import MUSCLES, split_week
 
 LARGE = {"chest", "back", "shoulders", "quads", "hamstrings"}
+GRADES = ("won", "tied", "grew", "none")  # best first
 MAX_SETS_A_DAY = 26  # draft: about 70 minutes with 2 minutes of rest
 
 # Weekly sets for each large muscle. 10 comes from ACSM 2026; the 6s are a draft.
@@ -83,8 +84,9 @@ def rank_swaps(missing: dict, others: list[dict]) -> list[dict]:
     """Best replacement first, for an exercise the gym does not have."""
 
     def order(e: dict) -> tuple:
-        other_movement = e["movement"] != missing["movement"]
-        return e["missing"], e["same_day"], same_gear(missing, e), other_movement, e["priority"], e["id"]
+        # A missing flat press becomes the flat dumbbell press before the incline, whose study is weaker.
+        likeness = (e["movement"] != missing["movement"], e["priority"], GRADES.index(e["grade"]))
+        return e["missing"], e["same_day"], same_gear(missing, e), likeness, e["id"]
 
     return sorted(others, key=order)
 

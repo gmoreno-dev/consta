@@ -97,6 +97,7 @@ def test_the_plan_follows_the_studies(conn):
         ("Panturrilha em pé", "Panturrilha em pé com halter"),
         ("Cadeira flexora", "Mesa flexora"),
         ("Leg press", "Agachamento livre"),
+        ("Supino reto", "Supino com halteres"),
         ("Tríceps na polia acima da cabeça", "Tríceps francês"),  # and no other cable exercise
         ("Puxada na frente", "Remada curvada"),
     ],

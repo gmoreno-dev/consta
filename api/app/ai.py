@@ -14,8 +14,8 @@ Escolha um id da lista "opcoes". Siga esta ordem:
 2. No empate, prefira a melhor nota: venceu, empatou, cresceu, sem estudo. Se o objetivo for força, prefira o que \
 aceita mais carga.
 Em "motivo", escreva uma frase curta, simples e informal, em português do Brasil, dizendo o que ele tem de parecido com o \
-exercício que falta. Nenhuma palavra em inglês: é agachamento, não squat. É halter, não haltere. Não fale de estudo, de \
-número nem de saúde."""
+exercício que falta. Comece com letra maiúscula e termine com ponto. Escreva halter, não haltere. Nenhuma palavra em inglês. \
+Não fale de estudo, de número nem de saúde."""
 SCHEMA = {
     "type": "object",
     "properties": {"id": {"type": "integer"}, "motivo": {"type": "string"}},
@@ -38,7 +38,7 @@ def question(missing: dict, options: list[dict], goal: str) -> str:
     goals = {"muscle": "massa", "strength": "força", "health": "saúde"}
 
     def show(e: dict) -> dict:
-        return {"nome": e["name"], "movimento": e["movement"], "aparelho": gear[e["equipment"]]}
+        return {"nome": e["name"], "aparelho": gear[e["equipment"]]}
 
     return json.dumps(
         {
