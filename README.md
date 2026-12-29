@@ -2,7 +2,7 @@
 
 Treino com fonte. Monta a ficha de academia, avisa a hora e mostra de que estudo saiu cada número.
 
-As regras e as fontes estão em [docs/regras-e-fontes.md](docs/regras-e-fontes.md).
+As regras e as fontes estão em [docs/regras-e-fontes.md](docs/regras-e-fontes.md). Os estudos sobre cada exercício, em [docs/exercicios-e-fontes.md](docs/exercicios-e-fontes.md).
 
 ## Rodar no Windows
 

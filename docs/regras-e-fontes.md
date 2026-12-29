@@ -53,7 +53,7 @@ A base de tudo é a diretriz de 2026 do ACSM, o colégio americano de medicina d
 
 **No app:** a troca vale só pro treino do dia, por outro exercício do mesmo músculo dentro da lista liberada. A ficha continua a mesma até a revisão. O histórico de carga é separado por exercício.
 
-**O que sustenta:** máquina e peso livre empataram em ganho de músculo ([Haugen 2023](https://doi.org/10.1186/s13102-023-00713-4)), mas a diretriz considera que ainda faltam dados pra cravar isso. Em força, ela não viu diferença ([Currier 2026](https://doi.org/10.1249/mss.0000000000003897)). Variar um pouco parece ajudar, e trocar demais e sem critério pode atrapalhar ([Kassiano 2022](https://doi.org/10.1519/jsc.0000000000004258), não li inteiro).
+**O que sustenta:** máquina e peso livre empataram em ganho de músculo ([Haugen 2023](https://doi.org/10.1186/s13102-023-00713-4)), mas a diretriz considera que ainda faltam dados pra cravar isso. Em força, ela não viu diferença ([Currier 2026](https://doi.org/10.1249/mss.0000000000003897)). Variar um pouco parece ajudar, e trocar demais e sem critério pode atrapalhar ([Kassiano 2022](https://doi.org/10.1519/jsc.0000000000004258), não li inteiro). Os estudos de cada exercício estão em [exercicios-e-fontes.md](exercicios-e-fontes.md).
 
 ### 5. Dor
 
