@@ -6,6 +6,8 @@ As regras e as fontes estão em [docs/regras-e-fontes.md](docs/regras-e-fontes.m
 
 ## Rodar no Windows
 
+Dois cliques em `rodar.bat` preparam o Python e ligam a API. Na mão:
+
 ```powershell
 cd api
 py -3.13 -m venv .venv

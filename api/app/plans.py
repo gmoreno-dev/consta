@@ -19,6 +19,11 @@ def _two_to_six_days(days: set[int]) -> set[int]:
 
 
 class Answers(BaseModel):
+    model_config = {"json_schema_extra": {"examples": [
+        {"goal": "muscle", "level": "returning", "place": "gym", "weekdays": [0, 1, 3, 4], "sex": "male",
+         "birth_date": "2000-01-31", "weight_kg": 70, "pain_areas": [], "health_alert": False}
+    ]}}  # fmt: skip
+
     goal: Literal["muscle", "strength", "health"]
     level: Literal["new", "returning", "trained"]
     place: Literal["gym", "home_dumbbells"]

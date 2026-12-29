@@ -91,6 +91,10 @@ def _known_timezone(name: str) -> str:
 
 
 class NewUser(BaseModel):
+    model_config = {"json_schema_extra": {"examples": [
+        {"name": "Seu nome", "email": "voce@email.com", "password": "uma-senha-boa", "consent": True}
+    ]}}  # fmt: skip
+
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
     email: Email
     password: Password
