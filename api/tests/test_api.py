@@ -1,7 +1,10 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 import pytest
+from fastapi import HTTPException
 
+from app import account
 from tests.conftest import ACCOUNT, ANSWERS
 
 
@@ -37,6 +40,59 @@ def test_login_stops_after_ten_failures(client):
     client.post("/users", json=ACCOUNT | {"email": "forca@consta.app"})
     wrong = {"email": "forca@consta.app", "password": "errada-123"}
     assert [client.post("/sessions", json=wrong).status_code for _ in range(11)] == [401] * 10 + [429]
+
+
+def test_guesses_sent_together_do_not_slip_through(monkeypatch):
+    monkeypatch.setattr(account, "check_password", lambda *_: account.time.sleep(0.05))
+
+    def guess(_):
+        with pytest.raises(HTTPException) as error:
+            account._check_login("juntas@consta.app", "errada-123", "hash")
+        return error.value.status_code
+
+    with ThreadPoolExecutor(30) as threads:
+        assert sorted(threads.map(guess, range(30))) == [401] * 10 + [429] * 20
+
+
+@pytest.mark.parametrize("password", ["12345678", "SENHA123", "aabbaabb", "ana@consta.app"])
+def test_refuses_easy_passwords(client, password):
+    answer = client.post("/users", json=ACCOUNT | {"password": password})
+    assert answer.status_code == 422 and "adivinhar" in answer.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        '{"name": "a\\u0000b", "email": "a@consta.app", "password": "senha-boa-123", "consent": true}',
+        '{"name": "Ana", "email": "a\\u0000@consta.app", "password": "senha-boa-123", "consent": true}',
+        '{"name": "Ana", "email": "a\\u200b@consta.app", "password": "senha-boa-123", "consent": true}',
+        '{"name": "Ana", "email": "a@consta.app", "password": "senha-boa-123\\ud800", "consent": true}',
+    ],
+)
+def test_invisible_characters_are_refused_not_a_crash(client, body):
+    answer = client.post("/users", content=body, headers={"content-type": "application/json"})
+    assert answer.status_code == 422 and "senha-boa" not in answer.text  # and the answer never repeats the password
+
+
+def test_huge_bodies_are_refused(client):
+    assert client.post("/sessions", json={"email": "a" * 100_000, "password": "x"}).status_code == 413
+
+
+@pytest.mark.parametrize("kind", ["text/plain", "application/x-www-form-urlencoded", "multipart/form-data"])
+def test_another_site_cannot_log_someone_in(client, kind):
+    # The only kinds a page can send to another site without asking first.
+    client.post("/users", json=ACCOUNT)
+    client.cookies.clear()
+    body = f'{{"email": "{ACCOUNT["email"]}", "password": "{ACCOUNT["password"]}"}}'
+    assert client.post("/sessions", content=body, headers={"content-type": kind}).status_code == 422
+    assert "session" not in client.cookies
+
+
+def test_personal_answers_are_never_cached(person):
+    answer = person.get("/me")
+    assert answer.headers["cache-control"] == "no-store" and "password" not in answer.text
+    cookie = person.post("/sessions", json={"email": ACCOUNT["email"], "password": ACCOUNT["password"]}).headers["set-cookie"]
+    assert all(rule in cookie for rule in ("HttpOnly", "Secure", "SameSite=lax", "Path=/"))
 
 
 @pytest.mark.parametrize("path", ["/me", "/me/export", "/plans/current", "/today", "/workouts"])

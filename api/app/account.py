@@ -1,11 +1,14 @@
 import hashlib
-import hmac
 import secrets
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from threading import Lock
 from typing import Annotated, Literal
 from zoneinfo import available_timezones
 
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
@@ -15,21 +18,24 @@ router = APIRouter()
 SESSION_DAYS = 30
 MAX_FAILURES, FAILURE_WINDOW = 10, 15 * 60
 _failures: dict[str, list[float]] = {}  # shortcut: lives in one process, move to the database with two servers
+_counting = Lock()
 
 
-def _scrypt(password: str, salt: bytes) -> bytes:
-    # OWASP's 16 MB setting: the free server has little memory.
-    return hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=5, maxmem=64 * 1024 * 1024)
+# OWASP's first choice, at its 19 MB setting. The free server has 512 MB and a tenth of a processor.
+_hasher = PasswordHasher(time_cost=2, memory_cost=19 * 1024, parallelism=1)
+# Two threads of its own: a crowd logging in waits in line. In the server's 40 threads, each one would keep its 19 MB.
+_hashing = ThreadPoolExecutor(2)
 
 
 def hash_password(password: str) -> str:
-    salt = secrets.token_bytes(16)
-    return f"{salt.hex()}:{_scrypt(password, salt).hex()}"
+    return _hashing.submit(_hasher.hash, password).result()
 
 
 def check_password(password: str, stored: str) -> bool:
-    salt, digest = stored.split(":")
-    return hmac.compare_digest(_scrypt(password, bytes.fromhex(salt)), bytes.fromhex(digest))
+    try:
+        return _hashing.submit(_hasher.verify, stored, password).result()
+    except VerifyMismatchError:
+        return False
 
 
 _NOBODY = hash_password(secrets.token_hex())  # an unknown e-mail takes as long as a wrong password
@@ -37,16 +43,31 @@ _NOBODY = hash_password(secrets.token_hex())  # an unknown e-mail takes as long 
 
 def _check_login(email: str, password: str, stored: str | None) -> None:
     now = time.monotonic()
-    recent = [t for t in _failures.get(email, []) if now - t < FAILURE_WINDOW]
-    if len(recent) >= MAX_FAILURES:
-        raise HTTPException(429, "Muitas tentativas. Espera 15 minutos e tenta de novo.")
-    if check_password(password, stored or _NOBODY) and stored:
-        _failures.pop(email, None)
-        return
-    if len(_failures) > 10_000:  # someone is flooding random e-mails
-        _failures.clear()
-    _failures[email] = [*recent, now]
-    raise HTTPException(401, "E-mail ou senha não conferem.")
+    with _counting:
+        recent = [t for t in _failures.get(email, []) if now - t < FAILURE_WINDOW]
+        if len(recent) >= MAX_FAILURES:
+            raise HTTPException(429, "Muitas tentativas. Espera 15 minutos e tenta de novo.")
+        if len(_failures) > 10_000:  # someone is flooding random e-mails
+            _failures.clear()
+        # Counted before the check: guesses sent all at once must not slip through while it runs.
+        _failures[email] = [*recent, now]
+    if not (check_password(password, stored or _NOBODY) and stored):
+        raise HTTPException(401, "E-mail ou senha não conferem.")
+    _failures.pop(email, None)
+
+
+# The favorites of whoever guesses passwords. Ten tries every 15 minutes would get to them.
+_COMMON = set(
+    """12345678 123456789 1234567890 0123456789 987654321 87654321 password password1 password123 qwertyui qwertyuiop
+    qwerty123 asdfghjkl 1q2w3e4r 1q2w3e4r5t abc12345 abcd1234 senha123 senha1234 senha12345 senha123456 minhasenha
+    mudar123 brasil123 flamengo corinthians palmeiras saopaulo vascodagama internet iloveyou sunshine princesa
+    familia123 deusefiel jesuscristo jesus123 gabriel123 academia academia123 consta123""".split()
+)
+
+
+def _easy_to_guess(password: str, email: str) -> bool:
+    typed = password.lower()
+    return typed in _COMMON or len(set(typed)) < 4 or typed in (email, email.split("@")[0])
 
 
 def _token_hash(token: str) -> bytes:
@@ -79,7 +100,11 @@ def current_user(db: Db, session: Annotated[str, Cookie()] = "") -> dict:
 
 User = Annotated[dict, Depends(current_user)]
 Email = Annotated[
-    str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    str,
+    # \p{C} is every invisible character: the database refuses some, and the others make two e-mails look the same.
+    StringConstraints(
+        strip_whitespace=True, to_lower=True, max_length=254, pattern=r"^[^@\s\p{C}]+@[^@\s\p{C}]+\.[^@\s\p{C}]+$"
+    ),
 ]
 Password = Annotated[str, Field(min_length=8, max_length=128)]
 
@@ -95,7 +120,7 @@ class NewUser(BaseModel):
         {"name": "Seu nome", "email": "voce@email.com", "password": "uma-senha-boa", "consent": True}
     ]}}  # fmt: skip
 
-    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80, pattern=r"^\P{Cc}+$")]
     email: Email
     password: Password
     timezone: Annotated[str, AfterValidator(_known_timezone)] = "America/Sao_Paulo"
@@ -113,6 +138,8 @@ class Confirm(BaseModel):
 
 @router.post("/users", status_code=201)
 def sign_up(new: NewUser, db: Db, response: Response):
+    if _easy_to_guess(new.password, new.email):
+        raise HTTPException(422, "Essa senha é fácil de adivinhar. Escolhe outra.")
     user = db.execute(
         """insert into users (name, email, password_hash, timezone) values (%s, %s, %s, %s)
            on conflict (lower(email)) do nothing returning id""",

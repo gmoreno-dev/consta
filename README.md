@@ -6,20 +6,37 @@ As regras e as fontes estão em [docs/regras-e-fontes.md](docs/regras-e-fontes.m
 
 ## Rodar no Windows
 
-Dois cliques em `rodar.bat` preparam o Python e ligam a API. Na mão:
+Precisa do Python 3.13 e do Node 22 ou mais novo. Copie `api/.env.example` para `api/.env` e preencha a `DATABASE_URL`. Esse arquivo guarda os segredos e nunca vai pro GitHub.
+
+Dois cliques em `rodar.bat` preparam tudo, ligam a API e abrem o site em http://localhost:5173. A documentação da API fica em http://localhost:8000/docs.
+
+Na mão, a API:
 
 ```powershell
 cd api
 py -3.13 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python -m pytest
+python migrate.py
 uvicorn app.main:app --reload
 ```
 
-A API abre em http://localhost:8000/docs.
+E o site, em outra janela:
 
-O arquivo `api/.env` guarda os segredos e nunca vai pro GitHub (copie do `.env.example`). Com `DATABASE_URL` preenchida, `python migrate.py` cria as tabelas. Os testes do banco só rodam com `TEST_DATABASE_URL`, que aponta para uma branch separada no Neon.
+```powershell
+cd web
+npm install
+npm run dev
+```
+
+## Testes
+
+| Onde | Como | O que confere |
+|---|---|---|
+| `api` | `python -m pytest` | Regras, banco, rotas e ataques. Os do banco só rodam com `TEST_DATABASE_URL`, que aponta para uma branch separada no Neon |
+| `web` | `npx playwright install chromium webkit` e `npm test` | O site pronto, num navegador, ligado na API de verdade. Cria contas de teste e apaga no fim |
+
+O GitHub roda tudo a cada envio, com Chrome no PC, Chrome no celular e o motor do Safari.
 
 ## Onde cada coisa mora
 
@@ -28,7 +45,7 @@ O arquivo `api/.env` guarda os segredos e nunca vai pro GitHub (copie do `.env.e
 | `api/app/engine` | As regras do treino, em Python puro: sem banco, sem internet e sem IA |
 | `api/db` | O banco, em SQL. Cada arquivo roda uma vez, em ordem de nome |
 | `api/tests` | Os testes |
-| `web` | O site em React (entra na etapa 7) |
+| `web` | O site em React. Cada página é um HTML próprio, montado no build, e abre antes do JavaScript |
 
 ## Etapas
 
@@ -38,7 +55,7 @@ O arquivo `api/.env` guarda os segredos e nunca vai pro GitHub (copie do `.env.e
 - [x] 4. Perguntas e ficha, só com regras
 - [ ] 5. IA escolhendo os exercícios, com o validador e a ficha de regras de reserva
 - [x] 6. Treino, dia e progresso
-- [ ] 7. Site
+- [ ] 7. Site: página inicial, cadastro, entrada e conta prontos. Faltam as perguntas e o app
 - [ ] 8. Lembretes e conta de demonstração
 
 ## Rotas
@@ -61,6 +78,21 @@ Com a API no ar, a lista completa e testável fica em `/docs`.
 | `GET /exercises/{id}/progress` | Histórico de carga |
 | `GET /today`, `PATCH /today` | Proteína, água e sono do dia |
 
-## Subir no Render
+## Segurança
 
-Root directory `api`, build `pip install -r requirements.txt && python migrate.py`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, com a variável `DATABASE_URL` do Neon. Crie os dois na mesma região (Virginia): o Render não tem São Paulo, e com o banco longe cada clique passa de 30 ms para quase 1 segundo.
+- **Senha:** Argon2id na configuração mínima da OWASP. As mais comuns são recusadas.
+- **Login:** 10 tentativas por e-mail a cada 15 minutos, mesmo que cheguem todas juntas. E-mail que não existe responde igual e no mesmo tempo.
+- **Sessão:** cookie que o JavaScript não lê e que só anda em HTTPS. O banco guarda só o hash dele, e sair apaga.
+- **Site:** nada vem de fora, nem fonte, e a política de segurança bloqueia qualquer script que não seja nosso.
+- **Servidor:** pedidos de até 64 KB, no máximo 10 conexões com o banco e memória estável com 150 pessoas entrando ao mesmo tempo.
+
+O que ainda falta, de propósito:
+
+- **Limite por endereço de IP.** Só dá pra acertar com a Vercel e o Render ligados, senão bloqueia todo mundo junto.
+- **O cadastro avisa quando o e-mail já tem conta.** Esconder isso exige mandar e-mail, que entra com o "esqueci a senha".
+
+## Subir
+
+**API, no Render:** root directory `api`, build `pip install -r requirements.txt && python migrate.py`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, com a variável `DATABASE_URL` do Neon. Crie os dois na mesma região (Virginia): o Render não tem São Paulo, e com o banco longe cada clique fica muitas vezes mais lento.
+
+**Site, na Vercel:** root directory `web`. Antes, troque em `web/vercel.json` o endereço que termina em `.invalid` pelo do Render.

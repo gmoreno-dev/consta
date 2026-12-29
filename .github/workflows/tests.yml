@@ -1,11 +1,11 @@
 name: testes
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
-  api:
+  consta:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: api
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:18
@@ -14,11 +14,34 @@ jobs:
         ports: ["5432:5432"]
         options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
       TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version-file: api/.python-version
-      - run: pip install -r requirements.txt
-      - run: python -m pytest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: API
+        working-directory: api
+        run: |
+          pip install -r requirements.txt pip-audit
+          python migrate.py
+          python -m pytest
+          pip-audit -r requirements.txt
+      - name: Site
+        working-directory: web
+        run: |
+          npm ci
+          npm audit
+          npx playwright install --with-deps chromium webkit
+          npm test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: testes-do-site
+          path: web/test-results

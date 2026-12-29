@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Criar conta | Consta</title>
+    <meta name="description" content="Crie sua conta na Consta e monte sua ficha de treino com fonte." />
+    <meta name="theme-color" content="#04251B" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/stix-two-text/files/stix-two-text-latin-wght-normal.woff2" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      import { mount } from '/src/mount.tsx'
+      import Page from '/src/pages/SignUp.tsx'
+      mount(Page)
+    </script>
+  </body>
+</html>

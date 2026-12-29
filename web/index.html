@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Consta | Treino com fonte</title>
+    <meta name="description" content="Seu treino, sua meta de proteína e seus lembretes, com o estudo por trás de cada número." />
+    <meta property="og:title" content="Consta | Treino com fonte" />
+    <meta property="og:description" content="Seu treino, sua meta de proteína e seus lembretes, com o estudo por trás de cada número." />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta name="theme-color" content="#04251B" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/stix-two-text/files/stix-two-text-latin-wght-normal.woff2" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      import { mount } from '/src/mount.tsx'
+      import Page from '/src/pages/Landing.tsx'
+      mount(Page)
+    </script>
+  </body>
+</html>
