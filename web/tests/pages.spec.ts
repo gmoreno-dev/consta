@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './test'
 
 const PAGES = ['/', '/entrar', '/cadastro', '/termos']
+const SLOW = { timeout: 20_000 } // the 3D takes long to appear without a graphics card
 
 for (const path of PAGES) {
   test(`${path} is accessible, fits the screen and stays home`, async ({ page, baseURL }) => {
@@ -81,7 +82,7 @@ test.describe('with 3D', () => {
 
   test('each plate turns around and shows its study', async ({ page }) => {
     await page.goto('/')
-    await expect(page.locator('.story')).toHaveClass(/live/)
+    await expect(page.locator('.story')).toHaveClass(/live/, SLOW)
     for (const [chapter, study] of [
       [1, 'Diretriz de treino de força do ACSM, 2026'],
       [4, 'Consenso da AASM e da SRS, 2015'],
@@ -98,7 +99,7 @@ test.describe('with 3D', () => {
 
   test('the plates of the form', async ({ page }) => {
     await page.goto('/entrar')
-    await expect(page.locator('aside')).toHaveClass('live')
+    await expect(page.locator('aside')).toHaveClass('live', SLOW)
     await page.getByLabel('E-mail').fill('teste@consta.app')
     await expect(page.locator('aside')).toHaveAttribute('data-plates', '1')
   })
@@ -132,7 +133,7 @@ test.describe('for people who asked for less movement', () => {
 
   test('nothing slides, and everything still works', async ({ page }) => {
     await page.goto('/')
-    await expect(page.locator('.story')).toHaveClass(/live/)
+    await expect(page.locator('.story')).toHaveClass(/live/, SLOW)
     await scrollTo(page, 2, 0.35)
     await expect(page.locator('[data-chapter]').nth(2)).toHaveClass(/here turned/)
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
