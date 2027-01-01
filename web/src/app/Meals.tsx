@@ -18,8 +18,12 @@ const EXTRAS = [
 
 /** What goes at each time of this day. 0 is Monday. */
 export function useDay(day: number) {
-  const { menu } = useStore()
-  return Object.entries(menu?.days[day] ?? {}).map(([slot, n]) => ({ slot: slot as Slot, n, meal: menu!.options[slot as Slot]![n]! }))
+  const { menu, account } = useStore()
+  return Object.entries((account!.food_open && menu?.days[day]) || {}).map(([slot, n]) => ({
+    slot: slot as Slot,
+    n,
+    meal: menu!.options[slot as Slot]![n]!,
+  }))
 }
 
 function eat(grams: number, text: string, say: Props['say']) {
@@ -79,7 +83,8 @@ type Props = { go: (to: string) => void; say: (notice?: Notice) => void; day: nu
 /** The day in order: what to eat, when to train and when to stop. */
 export function DayLine({ go, say, day, trained, onStart }: Props) {
   const store = useStore()
-  const { draft, settings, menu } = store
+  const { draft, settings, account } = store
+  const menu = account!.food_open ? store.menu : undefined
   const log = todayLog(store)
   const [open, setOpen] = useState<Slot>()
   const [typing, setTyping] = useState(false)
@@ -156,7 +161,7 @@ export function DayLine({ go, say, day, trained, onStart }: Props) {
           ))}
         </ol>
       )}
-      {!menu && (
+      {!menu && account!.food_open && (
         <div className="invite">
           <h4>O que você vai comer hoje?</h4>
           <p>Marca o que você come de boa, e o app monta a semana só com isso.</p>
@@ -165,7 +170,7 @@ export function DayLine({ go, say, day, trained, onStart }: Props) {
           </button>
         </div>
       )}
-      <h4>Comeu outra coisa?</h4>
+      <h4>{menu ? 'Comeu outra coisa?' : 'O que você comeu?'}</h4>
       <div className="chips">
         {log.protein_g === 0 && log.protein_yesterday_g > 0 && (
           <button

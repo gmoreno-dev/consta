@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, test } from './test'
 
-const PAGES = ['/', '/entrar', '/cadastro', '/senha', '/termos', '/app']
+const PAGES = ['/', '/entrar', '/cadastro', '/senha', '/termos', '/app', '/404']
 const SLOW = { timeout: 20_000 } // the 3D takes long to appear without a graphics card
 
 for (const path of PAGES) {

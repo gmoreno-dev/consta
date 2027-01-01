@@ -4,6 +4,7 @@ import { Art } from './Art'
 import { Dish } from './Dish'
 import {
   AVOIDS,
+  GROUPS,
   allowed,
   br,
   join,
@@ -26,6 +27,7 @@ import { MealRow, MealSheet, useDay } from './Meals'
 import { Choice, Line, type Notice } from './parts'
 import { Bar, Plates } from './Questions'
 import { saveSettings } from './Reminders'
+import { Shopping } from './Shopping'
 import { askMenu, saveFood, update, useStore } from './store'
 import { Studies, Why } from './why'
 
@@ -71,17 +73,6 @@ const CARE = [
   'Tenho ou já tive transtorno alimentar',
   'Sigo uma dieta passada por médico ou nutricionista',
 ]
-const GROUPS: Record<Group, string> = {
-  main: 'Carnes, ovo e tofu',
-  carb: 'Arroz, massa e raízes',
-  bean: 'Feijão e lentilha',
-  bread: 'Pão, tapioca e aveia',
-  filling: 'Queijo, iogurte e whey',
-  milk: 'Leite',
-  fruit: 'Frutas',
-  veg: 'Verduras e legumes',
-  fat: 'Azeite, manteiga e amendoim',
-}
 // A person who never touched the hours gets the ones that fit how many meals there are.
 const HOURS: Record<number, Partial<Record<Slot, number>>> = {
   3: { breakfast: 7, lunch: 12, dinner: 20 },
@@ -433,6 +424,7 @@ function Week({ go, say }: { go: (to: string) => void; say: Say }) {
   const now = weekday(localDate())
   const [day, setDay] = useState(now)
   const [open, setOpen] = useState<Slot>()
+  const [shopping, setShopping] = useState(false)
   const [busy, setBusy] = useState(false)
   const meals = useDay(day).sort((a, b) => settings.hours[a.slot] - settings.hours[b.slot])
   const sums = meals.map(({ meal }) => total(meal, foods))
@@ -551,9 +543,14 @@ function Week({ go, say }: { go: (to: string) => void; say: Say }) {
             </li>
           ))}
         </ol>
-        <button type="button" className="outlined" onClick={() => void another()}>
-          {busy ? 'Montando...' : 'Quero outra semana'}
-        </button>
+        <div className="pairs">
+          <button type="button" className="outlined" onClick={() => setShopping(true)}>
+            Lista de compras
+          </button>
+          <button type="button" className="outlined" onClick={() => void another()}>
+            {busy ? 'Montando...' : 'Quero outra semana'}
+          </button>
+        </div>
       </div>
       <section className="tint dark">
         <h2>Suas respostas</h2>
@@ -583,6 +580,7 @@ function Week({ go, say }: { go: (to: string) => void; say: Say }) {
         </p>
       </section>
       {open && <MealSheet day={day} slot={open} onClose={() => setOpen(undefined)} say={say} />}
+      {shopping && <Shopping onClose={() => setShopping(false)} />}
     </main>
   )
 }

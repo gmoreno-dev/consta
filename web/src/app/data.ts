@@ -20,6 +20,8 @@ export type Food = {
   most: number
   step: number
   instead: Avoid[]
+  raw: number // how much to buy for each gram on the plate
+  counted: boolean // bought by the piece
 }
 export type Foods = Record<string, Food>
 export type Meal = { key: string; name: string; main: string; parts: { food: string; n: number }[] }
@@ -132,6 +134,17 @@ export const SLOTS: Record<Slot, string> = {
   snack: 'Lanche da tarde',
   dinner: 'Jantar',
   supper: 'Ceia',
+}
+export const GROUPS: Record<Group, string> = {
+  main: 'Carnes, ovo e tofu',
+  carb: 'Arroz, massa e raízes',
+  bean: 'Feijão e lentilha',
+  bread: 'Pão, tapioca e aveia',
+  filling: 'Queijo, iogurte e whey',
+  milk: 'Leite',
+  fruit: 'Frutas',
+  veg: 'Verduras e legumes',
+  fat: 'Azeite, manteiga e amendoim',
 }
 /** How to say it, and what it takes out of the plate. */
 export const AVOIDS: Record<Avoid, [name: string, out: string]> = {

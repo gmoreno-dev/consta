@@ -86,3 +86,13 @@ O tamanho de cada porção (concha, colher de servir, filé) é rascunho. A base
 3. Monta sete dias sem repetir demais.
 
 Não tem IA nessa conta. Em testes com milhares de dias, a semana fica em média em 97% das calorias da meta, e uns 5% dos dias passam 10% pra cima ou pra baixo. Quando a lista da pessoa é curta demais pra chegar na meta, o app avisa e mostra quanto falta.
+
+## A lista de compras
+
+Soma o que falta da semana, ou a semana que vem inteira. O prato está em peso cozido e o mercado vende cru, então a lista converte pela própria TACO, que tem os dois:
+
+- **Grãos e cuscuz:** o que não é água continua ali depois de cozinhar. Cada 100 g de arroz cozido pedem uns 36 g de arroz cru, e cada 100 g de feijão com caldo, uns 23 g de feijão cru.
+- **Carnes e peixes:** quem continua é a proteína. Cada 100 g de frango grelhado pedem uns 150 g de frango cru.
+- **Verduras, frutas e o resto:** mesmo peso. Casca, osso e sobra ficam por conta da pessoa, e o app avisa.
+
+Tudo arredonda pra cima, de 50 em 50 gramas.

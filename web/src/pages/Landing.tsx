@@ -73,7 +73,7 @@ const STEPS = [
   },
   {
     title: 'As regras fazem a conta',
-    text: 'Séries, proteína e água saem de estudos, e a comida da semana sai só do que você marcou que come. Exercício que pega na sua dor já sai da lista.',
+    text: 'Séries, proteína e água saem de estudos. Exercício que pega na sua dor já sai da lista.',
   },
   {
     title: 'Não tem, ou não quer? Troca',

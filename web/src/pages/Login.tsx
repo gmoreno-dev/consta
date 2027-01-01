@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { api, ApiError, rememberLogin } from '../api'
+import { api, ApiError, rememberLogin, useServer } from '../api'
 import { AuthPage } from '../parts/AuthPage'
 import { emailError, Field, focusFirst, goodEmail, GoogleButton, useArrival, useValues, type Values } from '../parts/fields'
 
@@ -16,6 +16,7 @@ export default function Login() {
   const [refused, setRefused] = useState(0)
   const [done, setDone] = useState(false)
 
+  const mail = useServer('mail')
   useArrival(setProblem)
 
   async function submit(event: FormEvent) {
@@ -65,9 +66,11 @@ export default function Login() {
           {sending ? 'Entrando...' : 'Entrar'}
         </button>
       </form>
-      <p className="other">
-        <a href="/senha">Esqueci a senha</a>
-      </p>
+      {mail && (
+        <p className="other">
+          <a href="/senha">Esqueci a senha</a>
+        </p>
+      )}
       <p className="other">
         Ainda não tem ficha? <a href="/app">Montar a minha</a>
       </p>

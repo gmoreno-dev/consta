@@ -77,6 +77,15 @@ _MOST_OF = {
     "salmao": 3, "ovo": 3, "tofu": 4, "pao_integral": 6, "aveia": 6, "iogurte": 2, "whey": 2, "amendoim": 2,
 }  # fmt: skip
 
+# How much to buy for each gram on the plate. TACO has the raw and the cooked ones: grains keep what is not water, and meat its protein.
+RAW = {
+    "arroz": 0.36, "arroz_integral": 0.34, "macarrao": 0.4, "cuscuz": 0.33, "feijao": 0.23, "feijao_preto": 0.23, "lentilha": 0.27,
+    "frango": 1.49, "frango_desfiado": 1.46, "sobrecoxa": 1.66, "carne_moida": 1.37, "bife": 1.65, "carne_panela": 1.45, "lombo": 1.58,
+    "peixe": 1.6, "salmao": 1.24, "camarao": 1.9,
+}  # fmt: skip
+# Nobody buys these by weight.
+COUNTED = {"ovo", "tomate", "batata", "banana", "maca", "laranja", "goiaba", "pao", "pao_integral", "iogurte", "whey", "sardinha"}
+
 # Who eats everything gets the usual ones. These wait for who asked for them, or cannot have the usual one.
 INSTEAD = {"leite_sem_lactose": ("lactose",), "leite_soja": ("milk", "vegan"), "tofu": ("vegetarian", "vegan")}
 
@@ -85,7 +94,7 @@ FOODS = {
         "name": name, "group": group, "kcal": kcal, "protein": protein, "carb": carb, "fat": fat, "one": one, "many": many,
         "grams": grams, "contains": contains, "most": _MOST_OF.get(food, _MOST[group]),
         "step": 2 if food == "pao_integral" else 1,  # a sandwich takes two slices
-        "instead": INSTEAD.get(food, ()),
+        "instead": INSTEAD.get(food, ()), "raw": RAW.get(food, 1), "counted": food in COUNTED,
     }
     for food, name, group, _, (kcal, protein, carb, fat), (one, many), grams, contains in _LIST
 }  # fmt: skip

@@ -3,7 +3,7 @@
 from datetime import date
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from psycopg.types.json import Jsonb
 from pydantic import AfterValidator, BaseModel, Field, model_validator
 
@@ -12,6 +12,7 @@ from app.account import User
 from app.db import Db
 from app.engine.food import build_menu, eats, missing
 from app.engine.foods import AVOID, FOODS, SLOTS
+from app.public import AI_A_DAY, food_open, within
 
 router = APIRouter()
 
@@ -105,9 +106,18 @@ class Taste(BaseModel):
     text: Annotated[str, Field(min_length=3, max_length=300)]
 
 
+def _eater(user: User) -> dict:
+    if not food_open(user["email"]):
+        raise HTTPException(403, "A parte de comida ainda não tá aberta pra sua conta.")
+    return user
+
+
+Eater = Annotated[dict, Depends(_eater)]
+
+
 @router.post("/food/menu")
-def menu(ask: Ask):
-    """A week for these answers. Nothing is saved, so it needs no account."""
+def menu(ask: Ask, _: Eater):
+    """A week for these answers. Nothing is saved."""
     food = ask.food.model_dump()
     if food["care"]:
         raise HTTPException(409, "Nesse caso quem monta sua comida é um nutricionista.")
@@ -117,17 +127,16 @@ def menu(ask: Ask):
 
 
 @router.post("/food/taste")
-def taste(said: Taste, _: User):
+def taste(said: Taste, _: Eater, request: Request):
     """What a picky eater writes, turned into the foods of the list. The words are not kept."""
-    # shortcut: nothing stops one person from spending the 100 questions of the day, count them when that happens
-    found = ai.taste(said.text, FOODS)
+    found = ai.taste(said.text, FOODS) if within(request, "ai", AI_A_DAY, 86400) else None
     if not found:
         raise HTTPException(503, "Não consegui ler agora. Marca na lista, que dá no mesmo.")
     return found
 
 
 @router.put("/me/food", status_code=204)
-def save_food(saved: SavedFood, user: User, db: Db):
+def save_food(saved: SavedFood, user: Eater, db: Db):
     new = saved.model_dump(mode="json")
     menu = new["menu"] and Jsonb(new["menu"])
     if not db.execute("update profiles set food = %s, menu = %s where user_id = %s", [Jsonb(new["food"]), menu, user["id"]]).rowcount:

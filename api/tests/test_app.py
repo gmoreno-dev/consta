@@ -186,7 +186,7 @@ def test_settings(person):
 
 
 def test_health_and_sources_are_public(client):
-    assert client.get("/health").json() == {"ok": True}
+    assert client.get("/health").json()["ok"] is True
     urls = [s["url"] for s in client.get("/catalog").json()["sources"].values()]
     assert all(url.startswith(("https://doi.org/", "https://bvsms.saude.gov.br/")) for url in urls)
 

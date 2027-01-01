@@ -23,6 +23,10 @@ def _site() -> str:
     return os.getenv("SITE_URL", "http://localhost:5173")
 
 
+def ready() -> bool:
+    return bool(os.getenv("GOOGLE_CLIENT_ID") and os.getenv("GOOGLE_CLIENT_SECRET"))
+
+
 def _public(secret: str) -> str:
     return urlsafe_b64encode(sha256(secret.encode()).digest()).decode().rstrip("=")
 
@@ -40,7 +44,7 @@ def _failed(secret: str) -> RedirectResponse:
 @router.get("/google")
 def go_to_google(newcomer: bool = False):
     secret = secrets.token_urlsafe(48) + _NEW * newcomer
-    if not (os.getenv("GOOGLE_CLIENT_ID") and os.getenv("GOOGLE_CLIENT_SECRET")):
+    if not ready():
         return _failed(secret)
     # One secret, kept in this browser, proves two things: that it was the one that left (state) and that the
     # code Google gives back was meant for it (PKCE). Only its hash travels.

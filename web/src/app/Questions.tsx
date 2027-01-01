@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api, type ApiError } from '../api'
+import { Waking } from '../parts/Waking'
 import { MUSCLES, PAINS, join, proteinTarget, toggle, toNumber, type Answers, type Equipment, type Muscle, type Pain, type PlanDay } from './data'
 import { Art } from './Art'
 import { Body } from './Body'
@@ -324,6 +325,7 @@ export function Questions({ question, editing, go, back, onDone }: Props) {
           {warning}
         </p>
         {busy && !label && <p role="status">Montando sua ficha...</p>}
+        {busy && <Waking />}
       </main>
       {label && (
         <footer>

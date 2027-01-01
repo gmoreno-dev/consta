@@ -1,4 +1,6 @@
 import type { Page } from '@playwright/test'
+import type { Exercise } from '../src/app/data'
+import { MOVES, frame } from '../src/app/moves'
 import { answer, button, checkScreen, deleteAccount, logIn, newEmail, openTab, PASSWORD, saveAccount, saved } from './helpers'
 import { expect, test } from './test'
 
@@ -21,7 +23,7 @@ test('the plan is 11 taps away, without an account', async ({ page }) => {
   const sent: string[] = []
   page.on('request', (request) => void (request.url().includes('/api/') && sent.push(new URL(request.url()).pathname)))
   expect(await answer(page)).toBe(11)
-  expect(new Set(sent)).toEqual(new Set(['/api/catalog', '/api/plans/preview'])) // nothing gets saved
+  expect(new Set(sent)).toEqual(new Set(['/api/health', '/api/catalog', '/api/plans/preview'])) // nothing gets saved
   await page.reload()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sua ficha tá pronta.')
 })
@@ -107,6 +109,36 @@ test('each exercise says how to do it and shows the study', async ({ page }) => 
   await button(page, /^Supino reto/).click()
   await expect(page.locator('.about li')).toHaveCount(3)
   await expect(page.locator('.about a').first()).toHaveAttribute('href', /^https:\/\/doi\.org\//)
+  await checkScreen(page)
+})
+
+test('every exercise has a drawing that moves, and stops when asked', async ({ page, request }) => {
+  const { exercises } = (await (await request.get('/api/catalog')).json()) as { exercises: Exercise[] }
+  expect(Object.keys(MOVES).sort()).toEqual(exercises.map((e) => e.name).sort())
+  for (const { name, muscle } of exercises) {
+    const shape = (t: number) => frame(MOVES[name]!, muscle, t).map(({ is, d }) => `${is} ${d.replace(/[-\d.]+/g, '#')}`)
+    expect(shape(0.5), name).toEqual(shape(0)) // the browser can only go from one drawing to another with the same pieces
+    expect(shape(1), name).toEqual(shape(0))
+    for (const t of [0, 0.3, 1])
+      expect(
+        frame(MOVES[name]!, muscle, t)
+          .map(({ d }) => d)
+          .join(),
+        name,
+      ).not.toMatch(/NaN|undefined/)
+    expect(
+      frame(MOVES[name]!, muscle, 0).some(({ is }) => is.includes('painted')),
+      name,
+    ).toBe(true)
+  }
+
+  await answer(page)
+  await page.locator('.exercise').first().click()
+  const drawing = page.getByRole('img', { name: /^Desenho de como fazer/ })
+  await expect(drawing.locator('animate').first()).toBeAttached()
+  await button(page, 'Parar o desenho').click()
+  await expect(drawing.locator('animate')).toHaveCount(0)
+  await expect(drawing.locator('.later').first()).toBeVisible() // both ends at once
   await checkScreen(page)
 })
 
@@ -233,7 +265,10 @@ test.describe('with an account', () => {
     await expect(page.getByText('Ficha refeita. Suas cargas continuam.')).toBeVisible()
     await expect(page.locator('.letters button')).toHaveCount(3)
 
-    await button(page, 'Trocar Leg press').or(button(page, /^Trocar Agachamento/)).first().click()
+    await button(page, 'Trocar Leg press')
+      .or(button(page, /^Trocar Agachamento/))
+      .first()
+      .click()
     await button(page, /Não quero fazer esse/).click()
     await expect(page.getByText(/^Saiu/)).toBeVisible()
     const plan = await page.locator('.exercise b').allTextContents()
@@ -307,6 +342,21 @@ test.describe('with an account', () => {
     await page.waitForURL('/entrar')
     await logIn(page, first)
     await expect(page.getByText('1,5 de 2,5 litros')).toBeVisible()
+    await deleteAccount(page)
+  })
+
+  test('goes to the home screen of the phone with one tap', async ({ page }) => {
+    await answer(page)
+    await saveAccount(page)
+    await openTab(page, 'Ajustes')
+    await expect(page.getByText('Pôr a Consta na tela de início')).toHaveCount(0) // not where the browser cannot do it
+    await page.evaluate(() => {
+      const offer = Object.assign(new Event('beforeinstallprompt'), { prompt: async () => void (document.title = 'pediu') })
+      dispatchEvent(offer)
+    })
+    await page.getByText('Pôr a Consta na tela de início').click()
+    await expect(page).toHaveTitle('pediu')
+    await expect(page.getByText('Pôr a Consta na tela de início')).toHaveCount(0)
     await deleteAccount(page)
   })
 

@@ -79,7 +79,9 @@ test('who eats few things only sees those, and what is forbidden never shows up'
   await makeFood(page, { avoid: ['Lactose', 'Ovo'], likes })
   const { menu, food } = await saved(page)
   expect(food.avoid.sort()).toEqual(['egg', 'lactose'])
-  const used = new Set(Object.values(menu.options).flatMap((meals) => (meals as { parts: { food: string }[] }[]).flatMap(({ parts }) => parts.map((part) => part.food))))
+  const used = new Set(
+    Object.values(menu.options).flatMap((meals) => (meals as { parts: { food: string }[] }[]).flatMap(({ parts }) => parts.map((part) => part.food))),
+  )
   expect([...used].filter((id) => !food.likes.includes(id))).toEqual([])
   expect(used.size).toBeGreaterThan(6)
   await expect(page.getByText('Se você tem alergia, lê o rótulo sempre.')).toBeVisible()
@@ -94,7 +96,8 @@ test('who eats few things only sees those, and what is forbidden never shows up'
 
   // Too few to reach the target: the app says so.
   await button(page, /^O que você come/).click()
-  for (const name of likes.slice(0, -1).filter((name) => name !== 'Arroz' && name !== 'Frango grelhado')) await page.getByRole('button', { name, exact: true }).click()
+  for (const name of likes.slice(0, -1).filter((name) => name !== 'Arroz' && name !== 'Frango grelhado'))
+    await page.getByRole('button', { name, exact: true }).click()
   await button(page, 'Só essas 2 comidas').click()
   await expect(page.getByRole('heading', { name: 'Falta comida na sua lista' })).toBeVisible()
   await checkScreen(page)
@@ -124,7 +127,10 @@ test('one meal: another one, choosing, the portions, loving it and never again',
   await expect(name).not.toHaveText(first)
   await button(page, 'Deixa eu escolher').click()
   await checkScreen(page)
-  await sheet(page).getByRole('button', { name: new RegExp(`^${first}`) }).first().click()
+  await sheet(page)
+    .getByRole('button', { name: new RegExp(`^${first}`) })
+    .first()
+    .click()
   await expect(name).toHaveText(first)
 
   const grams = async () => Number(/(\d+) g de proteína/.exec((await sheet(page).locator('p[aria-live]').textContent())!)![1])
@@ -141,7 +147,10 @@ test('one meal: another one, choosing, the portions, loving it and never again',
   const last = sheet(page).locator('.parts li').last()
   const food = /^Menos (.+)$/.exec((await last.getByRole('button').first().getAttribute('aria-label'))!)![1]!
   const count = await sheet(page).locator('.parts li').count()
-  while ((await sheet(page).locator('.parts li').count()) === count) await sheet(page).getByRole('button', { name: `Menos ${food}`, exact: true }).click()
+  while ((await sheet(page).locator('.parts li').count()) === count)
+    await sheet(page)
+      .getByRole('button', { name: `Menos ${food}`, exact: true })
+      .click()
   await button(page, `Nunca mais quero ${food}`).click()
   await expect(page.getByText(`Pronto, a semana se refez sem ${food}.`)).toBeVisible()
   await expect(async () => {
@@ -205,7 +214,10 @@ test('the scale fixes the target', async ({ page }) => {
     if (route.request().method() !== 'GET') return route.fallback()
     const answer = await route.fetch()
     const me = await answer.json()
-    await route.fulfill({ response: answer, json: { ...me, food_check: me.food.extra ? null : { week_kg: 0, low_kg: 0.17, high_kg: 0.35, change: 150 } } })
+    await route.fulfill({
+      response: answer,
+      json: { ...me, food_check: me.food.extra ? null : { week_kg: 0, low_kg: 0.17, high_kg: 0.35, change: 150 } },
+    })
   })
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Bora comer um pouco mais?' })).toBeVisible()
@@ -237,6 +249,62 @@ test('the AI only marks what the person wrote', async ({ page }) => {
   await page.unroute('**/api/food/taste')
   await button(page, 'Marcar pra mim').click() // the tests run without a key
   await expect(page.getByText('Não consegui ler agora. Marca na lista, que dá no mesmo.')).toBeVisible()
+  await deleteAccount(page)
+})
+
+test('the shopping list adds up what is left of the week', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-01-06T12:00:00') }) // a Wednesday
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: async ({ text }: ShareData) => void (document.title = text!) })
+  })
+  await answer(page)
+  await saveAccount(page)
+  await makeFood(page, { likes: ['Arroz', 'Feijão', 'Frango grelhado', 'Ovo', 'Banana', 'Leite', 'Aveia', 'Brócolis', 'Pão francês'] })
+  await button(page, 'Lista de compras').click()
+  const { menu } = await saved(page)
+  let eggs = 0
+  let rice = 0
+  for (const day of menu.days.slice(2)) {
+    for (const [slot, n] of Object.entries<number>(day)) {
+      for (const { food, n: portions } of menu.options[slot][n].parts) {
+        if (food === 'ovo') eggs += portions
+        if (food === 'arroz') rice += portions * 45 * 0.36
+      }
+    }
+  }
+  const list = sheet(page)
+  if (eggs) await expect(list.getByLabel(`${eggs} ovos`)).toBeVisible()
+  const grams = Math.ceil(rice / 50) * 50
+  await expect(list.getByLabel(/^Arroz, /)).toBeVisible()
+  await expect(list.locator('label', { hasText: /^Arroz, / })).toHaveText(grams < 1000 ? `Arroz, ${grams} g` : /kg$/)
+  await checkScreen(page)
+  await list.getByLabel(/^Arroz, /).check()
+  await button(page, 'Mandar a lista').click()
+  await expect(page).toHaveTitle(/Feijão, .*g/)
+  expect(await page.title()).not.toContain('Arroz') // already at home
+  await button(page, 'Semana que vem').click()
+  await expect(list.getByLabel(/^Arroz, /)).not.toBeChecked()
+  await button(page, 'De hoje a domingo').click()
+  await expect(list.getByLabel(/^Arroz, /)).toBeChecked()
+  await button(page, 'Fechar').click()
+  await deleteAccount(page)
+})
+
+test('where the food is not open yet, nothing talks about it', async ({ page }) => {
+  await page.route('**/api/me', async (route) => {
+    const answer = await route.fetch()
+    await route.fulfill({ response: answer, json: { ...(await answer.json()), food_open: false } })
+  })
+  await answer(page)
+  await saveAccount(page)
+  await expect(page.getByRole('heading', { name: 'Proteína' })).toBeVisible() // the count of protein stays
+  await expect(page.getByText('Montar minha comida')).toHaveCount(0)
+  await expect(page.getByRole('navigation', { name: 'App' }).getByRole('link', { name: 'Comida' })).toHaveCount(0)
+  await checkScreen(page)
+  for (const place of ['comida', 'comida-1']) {
+    await page.goto(`/app#${place}`)
+    await expect(page.getByRole('link', { name: 'Hoje', exact: true })).toHaveAttribute('aria-current', 'page')
+  }
   await deleteAccount(page)
 })
 

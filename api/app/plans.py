@@ -1,7 +1,7 @@
 from hashlib import sha256
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import AfterValidator, BaseModel, Field
 
 from app import ai
@@ -11,6 +11,7 @@ from app.engine.plan import RULES, build_plan, reps
 from app.engine.sources import SOURCES
 from app.engine.split import MUSCLES
 from app.engine.swap import swap
+from app.public import AI_A_DAY, within
 
 router = APIRouter()
 Muscle = Literal["chest", "back", "shoulders", "biceps", "triceps", "quads", "hamstrings", "calves"]
@@ -112,7 +113,7 @@ def preview(questions: Questions, db: Db):
 
 
 @router.post("/plans/swap")
-def swap_exercise(change: Swap, db: Db):
+def swap_exercise(change: Swap, db: Db, request: Request):
     """One tap: takes the exercise out of the week, puts the best one in its place and remembers why."""
     exercises = get_exercises(db)
     check_ids(change, exercises)
@@ -122,7 +123,7 @@ def swap_exercise(change: Swap, db: Db):
         raise HTTPException(404, "Esse exercício não está na sua ficha.")
     tap = change.model_dump(include={"exercise_id", "reason", "all_equipment", "new_exercise_id"})
     try:
-        draft, changes = swap(draft, tap, exercises, lambda old, found: _ask_ai(db, old, found, goal))
+        draft, changes = swap(draft, tap, exercises, lambda old, found: _ask_ai(db, request, old, found, goal))
     except LookupError:
         if change.new_exercise_id is not None:
             raise HTTPException(422, "Esse exercício não serve pra essa troca.") from None
@@ -135,12 +136,15 @@ def swap_exercise(change: Swap, db: Db):
     }
 
 
-def _ask_ai(db: Db, old: dict, found: list[dict], goal: str) -> dict:
-    """Each question goes to the AI once and the answer serves everyone. If it fails, the rules' first choice."""
+def _ask_ai(db: Db, request: Request, old: dict, found: list[dict], goal: str) -> dict:
+    """Each question goes to the AI once and the answer serves everyone. If it fails, or this visitor asked too much, the rules' first choice."""
     text = ai.question(old, found, goal)
     key = sha256((ai.MODEL + ai.RULES + text).encode()).digest()
     saved = db.execute("select exercise_id from swap_advice where question = %s", [key]).fetchone()
-    chosen = saved["exercise_id"] if saved else ai.ask(text, [e["id"] for e in found])
+    if saved:
+        chosen = saved["exercise_id"]
+    else:
+        chosen = ai.ask(text, [e["id"] for e in found]) if within(request, "ai", AI_A_DAY, 86400) else None
     if chosen and not saved:
         db.execute("insert into swap_advice values (%s, %s) on conflict do nothing", [key, chosen])
     return next((e for e in found if e["id"] == chosen), found[0])

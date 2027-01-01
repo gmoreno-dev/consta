@@ -12,6 +12,7 @@ import { useSwap } from '../app/swap'
 import { Today } from '../app/Today'
 import { Finished, Train, closePast } from '../app/Train'
 import { Logo } from '../parts/Logo'
+import { Waking } from '../parts/Waking'
 
 const TABS = [
   ['hoje', 'Hoje', 'M3 12h18M6 7v10M9 5v14M15 5v14M18 7v10'],
@@ -106,6 +107,7 @@ export default function App() {
         ) : (
           <p role="status">Abrindo...</p>
         )}
+        <Waking />
       </div>
     )
   }
@@ -160,7 +162,8 @@ export default function App() {
     )
   }
 
-  const eating = hash.match(/^(comida-([1-8])|comer-(height|activity|aim|care|avoid|likes|meals|vary))$/)
+  const tabs = TABS.filter(([name]) => name !== 'comida' || account.food_open)
+  const eating = account.food_open && hash.match(/^(comida-([1-8])|comer-(height|activity|aim|care|avoid|likes|meals|vary))$/)
   // Nobody lands in the middle without having answered what comes before.
   const answeredSoFar = Object.keys(store.foodPartial).length + 1
   if (eating && (eating[2] ? Number(eating[2]) <= Math.max(1, answeredSoFar) : store.food)) {
@@ -182,7 +185,7 @@ export default function App() {
     )
   }
 
-  const tab = TABS.find(([name]) => name === hash)?.[0] ?? (hash === 'fim' && workout?.finished ? 'fim' : 'hoje')
+  const tab = tabs.find(([name]) => name === hash)?.[0] ?? (hash === 'fim' && workout?.finished ? 'fim' : 'hoje')
   return (
     <div className="app with-tabs">
       {tab === 'hoje' && <Today byId={byId} go={go} say={setNotice} />}
@@ -195,7 +198,7 @@ export default function App() {
         <a href="#hoje" className="nav-logo" aria-label="Consta, hoje">
           <Logo height={28} />
         </a>
-        {TABS.map(([name, label, path]) => (
+        {tabs.map(([name, label, path]) => (
           <a key={name} href={`#${name}`} aria-current={tab === name ? 'page' : undefined} onClick={() => setNotice(undefined)}>
             <svg aria-hidden="true" viewBox="0 0 24 24">
               <path d={path} />

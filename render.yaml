@@ -8,20 +8,20 @@ services:
     buildCommand: pip install -r requirements.txt && python migrate.py
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
+    autoDeployTrigger: checksPass # only after the tests of GitHub pass
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.18
+      - key: ORIGIN_SECRET # the same one goes to Vercel
+        generateValue: true
+      - key: VAPID_PRIVATE_KEY
+        generateValue: true
+      # Render asks for these. The ones for Google and for the e-mail are optional and go in by hand: docs/subir.md
       - key: DATABASE_URL
         sync: false
       - key: SITE_URL
         sync: false
       - key: GROQ_API_KEY
         sync: false
-      - key: VAPID_PRIVATE_KEY
-        generateValue: true
-      - key: GOOGLE_CLIENT_ID
-        sync: false
-      - key: GOOGLE_CLIENT_SECRET
-        sync: false
-      - key: RESEND_API_KEY
-        sync: false
-      - key: MAIL_FROM
+      - key: FOOD_FOR
         sync: false

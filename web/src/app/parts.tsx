@@ -35,7 +35,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 }
 
 /** An answer that can change: what it is, and a tap to change it. */
-export function Line({ name, value, onClick }: { name: string; value: string; onClick: () => void }) {
+export function Line({ name, value, action = 'Mudar', onClick }: { name: string; value: string; action?: string; onClick: () => void }) {
   return (
     <li>
       <button type="button" onClick={onClick}>
@@ -43,7 +43,7 @@ export function Line({ name, value, onClick }: { name: string; value: string; on
           <small>{name}</small>
           <b>{value}</b>
         </span>
-        <i>Mudar</i>
+        <i>{action}</i>
       </button>
     </li>
   )

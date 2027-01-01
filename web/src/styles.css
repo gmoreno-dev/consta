@@ -1504,3 +1504,44 @@ h1 .mark {
     transition: none !important;
   }
 }
+
+/* What does not exist, and what broke */
+.lost {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 20px;
+  min-height: 100svh;
+  padding-block: 40px;
+}
+.lost h1 {
+  max-width: 14ch;
+  font-size: clamp(44px, 8vw, 88px);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+}
+.lost p {
+  max-width: 46ch;
+  color: var(--soft);
+}
+.lost .bar-end {
+  width: 200px;
+  margin-block: -60px;
+}
+.lost p a {
+  color: #fff;
+}
+.lost summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+}
+.lost details .outlined {
+  margin-top: 14px;
+}
+.waking:not(:empty) {
+  margin-top: 16px;
+  color: var(--soft);
+  font-size: 16px;
+}

@@ -62,6 +62,10 @@ export async function makeFood(page: Page, { avoid = [], likes = [] }: { avoid?:
   await expect(async () => expect((await saved(page)).menu).toBeTruthy()).toPass()
 }
 
+/** The server of the tests has none of its optional parts on. */
+export const withParts = (page: Page, parts: { google?: boolean; mail?: boolean }) =>
+  page.route('**/api/health', (route) => route.fulfill({ json: { ok: true, google: false, mail: false, ...parts } }))
+
 export async function logIn(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Senha', { exact: true }).fill(password)

@@ -21,7 +21,7 @@ import {
 } from './data'
 import { DayBar } from './DayBar'
 import { DayLine } from './Meals'
-import { PlanNews } from './News'
+import { InstallCard, PlanNews } from './News'
 import { Choice, type Notice } from './parts'
 import { NotifyCard } from './Reminders'
 import { getStore, saveLog, saveWorkout, todayLog, update, useStore, type Store } from './store'
@@ -151,6 +151,7 @@ export function Today({ byId, go, say }: Props) {
         </section>
         <PlanNews say={say} />
         <NotifyCard say={say} />
+        <InstallCard />
       </div>
 
       {!settings.hidden.includes('protein') && (

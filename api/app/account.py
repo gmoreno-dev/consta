@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from app import mail
 from app.db import Db
+from app.public import limit
 
 router = APIRouter()
 SESSION_DAYS = 30
@@ -123,6 +124,11 @@ class Confirm(BaseModel):
     typed: Annotated[str, Field(max_length=254)]  # the password, or the e-mail for who only uses Google
 
 
+class ChangePassword(BaseModel):
+    current: Annotated[str, Field(max_length=128)]
+    password: Password
+
+
 class Forgot(BaseModel):
     email: Email
 
@@ -137,7 +143,7 @@ def _refuse_easy(password: str, email: str) -> None:
         raise HTTPException(422, "Essa senha é fácil de adivinhar. Escolhe outra.")
 
 
-@router.post("/users", status_code=201)
+@router.post("/users", status_code=201, dependencies=[limit("users", 20, 3600)])
 def sign_up(new: NewUser, db: Db, response: Response):
     _refuse_easy(new.password, new.email)
     user = db.execute(
@@ -150,7 +156,7 @@ def sign_up(new: NewUser, db: Db, response: Response):
     return {"email": new.email}
 
 
-@router.post("/sessions", status_code=201)
+@router.post("/sessions", status_code=201, dependencies=[limit("sessions", 60, 15 * 60)])
 def log_in(login: Login, db: Db, response: Response):
     user = db.execute("select * from users where lower(email) = %s", [login.email]).fetchone()
     _check_login(login.email, login.password, user and user["password_hash"])
@@ -164,7 +170,7 @@ def log_out(db: Db, response: Response, session: Annotated[str, Cookie()] = ""):
     response.delete_cookie("session", httponly=True, secure=True, samesite="lax")
 
 
-@router.post("/password-resets", status_code=202)
+@router.post("/password-resets", status_code=202, dependencies=[limit("resets", 10, 3600)])
 def forgot_password(forgot: Forgot, db: Db, after: BackgroundTasks):
     """Always the same answer: it must not tell who has an account. The e-mail goes out after it."""
     if not mail.ready():
@@ -197,6 +203,17 @@ def reset_password(new: NewPassword, db: Db, response: Response):
     _failures.pop(user["email"], None)
     start_session(db, response, user["id"])
     return {"email": user["email"]}
+
+
+@router.put("/me/password", status_code=204)
+def change_password(change: ChangePassword, user: User, db: Db, response: Response):
+    if not user["password_hash"]:
+        raise HTTPException(409, "Sua conta entra pelo Google e não tem senha.")
+    _check_login(user["email"], change.current, user["password_hash"])
+    _refuse_easy(change.password, user["email"])
+    db.execute("update users set password_hash = %s where id = %s", [hash_password(change.password), user["id"]])
+    db.execute("delete from sessions where user_id = %s", [user["id"]])  # every other device has to log in again
+    start_session(db, response, user["id"])
 
 
 @router.get("/me/export")

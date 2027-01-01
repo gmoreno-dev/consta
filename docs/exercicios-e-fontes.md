@@ -192,3 +192,7 @@ Três trabalhos do mesmo primeiro autor apareceram na busca e ficaram de fora:
 - [Barbalho 2019](https://doi.org/10.1249/MSS.0000000000001818), sobre limite de séries em mulheres treinadas: **retratado**.
 - [Barbalho 2020](https://doi.org/10.1080/17461391.2019.1611932), que dizia que isolado não ajuda: **retratado**.
 - [Barbalho 2021](https://doi.org/10.1055/a-1121-7736), composto contra isolado em mulheres: não foi retratado, mas tem correção e ficou de fora por precaução.
+
+## Os desenhos
+
+Cada exercício tem um desenho que se mexe, feito por nós em código. Ele mostra a posição do corpo no começo e no fim, e o músculo que trabalha vem pintado. É um apoio ao passo a passo, simplificado de propósito, e ainda não passou pela revisão de um profissional de educação física. Não usamos foto nem vídeo de ninguém.

@@ -13,7 +13,7 @@ from tests.conftest import ACCOUNT, new_draft, save, sign_up
 
 def test_sign_up_log_out_and_back_in(client):
     assert client.post("/users", json=ACCOUNT).status_code == 201
-    assert client.get("/me").json() == {"email": ACCOUNT["email"], "has_password": True, "answers": None}
+    assert client.get("/me").json() == {"email": ACCOUNT["email"], "has_password": True, "food_open": True, "answers": None}
     assert client.post("/users", json=ACCOUNT | {"email": "ANA@consta.app"}).status_code == 409
     old = client.cookies["session"]
     assert client.delete("/sessions").status_code == 204
@@ -83,6 +83,29 @@ def test_personal_answers_are_never_cached(person):
 @pytest.mark.parametrize("path", ["/me", "/me/export", "/progress", "/me/reminder"])
 def test_everything_personal_needs_login(client, path):
     assert client.get(path).status_code == 401
+
+
+def test_change_the_password(client):
+    sign_up(client)
+    other = client.cookies["session"]
+    client.cookies.clear()
+    client.post("/sessions", json=ACCOUNT)
+    change = {"current": ACCOUNT["password"], "password": "outra-senha-456"}
+    assert client.put("/me/password", json=change | {"current": "errada-123"}).status_code == 401
+    assert client.put("/me/password", json=change | {"password": "12345678"}).status_code == 422
+    assert client.put("/me/password", json=change).status_code == 204
+    assert client.get("/me").status_code == 200  # this device stays in
+    client.cookies.clear()
+    client.cookies.set("session", other)
+    assert client.get("/me").status_code == 401  # and the others leave
+    assert client.post("/sessions", json=ACCOUNT).status_code == 401
+    assert client.post("/sessions", json=ACCOUNT | {"password": "outra-senha-456"}).status_code == 201
+
+
+def test_who_only_uses_google_has_no_password_to_change(client, conn):
+    sign_up(client)
+    conn.execute("update users set password_hash = null")
+    assert client.put("/me/password", json={"current": "", "password": "outra-senha-456"}).status_code == 409
 
 
 def test_export_then_delete_everything(person, conn):
@@ -182,7 +205,7 @@ def with_google(client, monkeypatch):
 
 def test_google_creates_the_account_and_comes_back_to_the_same_one(client, with_google):
     assert with_google() == "https://consta.test/app#entrou"
-    assert client.get("/me").json() == {"email": "ana@consta.app", "has_password": False, "answers": None}
+    assert client.get("/me").json() == {"email": "ana@consta.app", "has_password": False, "food_open": True, "answers": None}
     save(client, new_draft(client))
     client.cookies.clear()
     with_google(email="novo@consta.app")  # they changed the e-mail at Google

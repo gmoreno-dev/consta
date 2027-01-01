@@ -16,6 +16,7 @@ from app.engine.load import next_load, stuck
 from app.engine.plan import RULES
 from app.engine.week import due
 from app.plans import Draft, check_ids, get_exercises, with_reps
+from app.public import food_open
 
 router = APIRouter()
 Habit = Literal["protein", "water", "sleep"]
@@ -119,7 +120,7 @@ def _last_times(db: Db, user: dict, days: list[dict], exercises: list[dict]) -> 
 
 @router.get("/me")
 def me(user: User, db: Db):
-    account = {"email": user["email"], "has_password": bool(user["password_hash"])}
+    account = {"email": user["email"], "has_password": bool(user["password_hash"]), "food_open": food_open(user["email"])}
     profile = db.execute(
         """select *, date_part('year', age(%s, birth_date))::int as age from profiles where user_id = %s""",
         [user["today"], user["id"]],

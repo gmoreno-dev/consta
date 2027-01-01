@@ -21,6 +21,7 @@ from pydantic import AfterValidator, BaseModel, Field
 from app.account import User
 from app.db import Db, transaction
 from app.me import is_due, next_in_line, plan_days
+from app.public import food_open
 
 router = APIRouter()
 WATER_HOUR = 10
@@ -100,7 +101,7 @@ def _message(db: Db, person: dict, hours: tuple[int, ...]) -> dict | None:
             n = next_in_line(db, person["id"], person["today"], days)
             return {"title": "Hora do treino", "body": f"Hoje é o treino {'ABCDEF'[n]}: {_KINDS[days[n]['kind']]}."}
     wants = set(person["remind"]) - set(person["hidden"])
-    today = person["menu"] and person["menu"]["days"][person["today"].weekday()]
+    today = person["menu"] and food_open(person["email"]) and person["menu"]["days"][person["today"].weekday()]
     for slot, title in _MEALS.items():
         # Who did not make a menu gets the four usual ones.
         if "protein" in wants and person["hours"][slot] in hours and slot in (today or ("breakfast", "lunch", "snack", "dinner")):
@@ -124,7 +125,7 @@ def reminder(user: User, db: Db):
 def send_due(key: ec.EllipticCurvePrivateKey) -> None:
     with transaction() as db:
         people = db.execute(
-            """select u.id, u.timezone, (now() at time zone u.timezone)::date as today, p.days, p.remind_hour, p.remind,
+            """select u.id, u.email, u.timezone, (now() at time zone u.timezone)::date as today, p.days, p.remind_hour, p.remind,
                       p.hidden, p.hours, p.menu, s.endpoint, extract(hour from now() at time zone u.timezone)::int as hour
                from push_subscriptions s join users u on u.id = s.user_id join profiles p on p.user_id = u.id
                where (s.last_sent is null or s.last_sent < date_trunc('hour', now()))

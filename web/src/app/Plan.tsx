@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Body, Close, OneSide } from './Body'
 import { KINDS, MUSCLES, join, letter, minutes, paintOf, setsByMuscle, type Answers, type Exercise, type Muscle, type PlanExercise } from './data'
+import { Move } from './Move'
 import { PlanNews } from './News'
 import { Sheet, type Notice } from './parts'
 import { savePlan, useStore } from './store'
@@ -188,6 +189,7 @@ export function About({ exercise, item, byId }: { exercise: Exercise; item: Plan
   const heavy = draft!.answers.goal === 'strength' && exercise.compound
   return (
     <div className="about">
+      <Move exercise={exercise} />
       <ol>
         {exercise.how.map((step) => (
           <li key={step}>{step}</li>

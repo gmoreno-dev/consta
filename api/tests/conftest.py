@@ -15,7 +15,7 @@ load_dotenv()
 
 @pytest.fixture(autouse=True)
 def nothing_outside(monkeypatch):
-    for key in ("GROQ_API_KEY", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "RESEND_API_KEY", "MAIL_FROM", "VAPID_PRIVATE_KEY"):
+    for key in ("GROQ_API_KEY", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "RESEND_API_KEY", "MAIL_FROM", "VAPID_PRIVATE_KEY", "ORIGIN_SECRET", "FOOD_FOR"):
         monkeypatch.delenv(key, raising=False)  # a test never spends anyone's quota
     monkeypatch.setenv("SITE_URL", "https://consta.test")
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type ApiError } from '../api'
 import type { Draft, PlanDay } from './data'
+import { useInstall } from './Install'
 import type { Notice } from './parts'
 import { getStore, savePlan, update, useStore } from './store'
 
@@ -20,7 +21,8 @@ export function PlanNews({ say }: { say: (notice?: Notice) => void }) {
     preview(draft!)
       .then((fresh) => {
         const same = JSON.stringify(fresh.days) === JSON.stringify(getStore().draft!.days)
-        if (same) savePlan({ ...getStore().draft!, rules: fresh.rules }) // made by the old rules, but already as good
+        if (same)
+          savePlan({ ...getStore().draft!, rules: fresh.rules }) // made by the old rules, but already as good
         else setBetter(fresh)
       })
       .catch(() => {}) // without internet it asks another day
@@ -68,7 +70,28 @@ export function PlanNews({ say }: { say: (notice?: Notice) => void }) {
   return null
 }
 
-function Card({ title, text, action, run, close }: { title: string; text: string; action: string; run: () => void; close: () => void }) {
+/** After the first workout, when it is clear that they will come back. */
+export function InstallCard() {
+  const { workouts, dismissed } = useStore()
+  const { install, sheet } = useInstall()
+  if (!install || !workouts || dismissed.includes('install')) return sheet || null
+  return (
+    <>
+      <Card
+        title="Deixa a Consta na sua tela"
+        text="Ela abre como um aplicativo, em tela cheia, e funciona sem internet na academia."
+        action="Instalar"
+        run={install}
+        close={() => update({ dismissed: [...dismissed, 'install'] })}
+        closeText="Agora não"
+      />
+      {sheet}
+    </>
+  )
+}
+
+type CardProps = { title: string; text: string; action: string; run: () => void; close: () => void; closeText?: string }
+function Card({ title, text, action, run, close, closeText = 'Deixar como tá' }: CardProps) {
   return (
     <section className="paper-box news">
       <h2>{title}</h2>
@@ -78,7 +101,7 @@ function Card({ title, text, action, run, close }: { title: string; text: string
           {action}
         </button>
         <button type="button" className="quiet" onClick={close}>
-          Deixar como tá
+          {closeText}
         </button>
       </div>
     </section>

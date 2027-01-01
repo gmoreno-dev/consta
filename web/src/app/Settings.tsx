@@ -4,6 +4,7 @@ import { Field } from '../parts/fields'
 import { GEAR, HABITS, MUSCLES, PAINS, br, join, sentence, type Equipment, type Exercise, type Habit, type PlanDay } from './data'
 import { Line, Sheet, type Notice } from './parts'
 import { questionsFor, type Question } from './Questions'
+import { useInstall } from './Install'
 import { ReminderSheet, saveSettings, turnOff } from './Reminders'
 import { clear, forget, savePlan, useStore } from './store'
 import { RestPicker } from './Train'
@@ -14,6 +15,7 @@ export function Settings({ byId, go, say }: Props) {
   const { draft, settings, account } = useStore()
   const [open, setOpen] = useState<'reminders' | 'rest'>()
   const close = () => setOpen(undefined)
+  const { install, sheet } = useInstall()
   const { answers, refused, cleared } = draft!
 
   const text: Record<Question, [name: string, value: string]> = {
@@ -82,6 +84,7 @@ export function Settings({ byId, go, say }: Props) {
             value={`${br(settings.rest_seconds / 60)} min, ${settings.sound ? 'com' : 'sem'} som`}
             onClick={() => setOpen('rest')}
           />
+          {install && <Line name="No seu aparelho" value="Pôr a Consta na tela de início" action="Instalar" onClick={install} />}
         </ul>
       </section>
 
@@ -125,7 +128,8 @@ export function Settings({ byId, go, say }: Props) {
         </label>
       </section>
 
-      {account && <Account email={account.email} hasPassword={account.has_password} />}
+      {account && <Account email={account.email} hasPassword={account.has_password} say={say} />}
+      {sheet}
       {open === 'reminders' && <ReminderSheet onClose={close} say={say} />}
       {open === 'rest' && (
         <Sheet title="Descanso entre as séries" onClose={close}>
@@ -140,7 +144,7 @@ export function Settings({ byId, go, say }: Props) {
   )
 }
 
-function Account({ email, hasPassword }: { email: string; hasPassword: boolean }) {
+function Account({ email, hasPassword, say }: { email: string; hasPassword: boolean; say: Props['say'] }) {
   const form = useRef<HTMLFormElement>(null)
   const [problem, setProblem] = useState('')
   const [deleteError, setDeleteError] = useState('')
@@ -190,6 +194,7 @@ function Account({ email, hasPassword }: { email: string; hasPassword: boolean }
       <p className="warning" role="alert">
         {problem}
       </p>
+      {hasPassword && <ChangePassword onDone={() => say({ text: 'Senha trocada. Nos outros aparelhos você vai precisar entrar de novo.' })} />}
       <details>
         <summary>Apagar minha conta</summary>
         <p>Apaga na hora sua conta, suas fichas e seus treinos. Não dá pra desfazer.</p>
@@ -207,6 +212,59 @@ function Account({ email, hasPassword }: { email: string; hasPassword: boolean }
       <p>
         <a href="/termos">Termos e privacidade</a>
       </p>
+      <p>
+        <a href="https://github.com/gmoreno-dev/consta/issues" target="_blank" rel="noreferrer">
+          Achou um problema? Conta pra gente
+        </a>
+      </p>
     </section>
+  )
+}
+
+function ChangePassword({ onDone }: { onDone: () => void }) {
+  const [open, setOpen] = useState(false)
+  const [errors, setErrors] = useState<{ current?: string; password?: string }>({})
+  const [busy, setBusy] = useState(false)
+
+  async function change(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    const { current, password } = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>
+    if (!current) return setErrors({ current: 'Escreve a senha que você usa hoje.' })
+    if (password!.length < 8) return setErrors({ password: 'A senha precisa de pelo menos 8 caracteres.' })
+    setBusy(true)
+    setErrors({})
+    try {
+      await api('PUT', '/me/password', { current, password })
+      setOpen(false)
+      onDone()
+    } catch (error) {
+      const { status, message } = error as ApiError
+      setErrors(status === 422 ? { password: message } : { current: status === 401 ? 'Essa não é a sua senha atual.' : message })
+    }
+    setBusy(false)
+  }
+
+  return (
+    <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>Trocar a senha</summary>
+      {open && (
+        <form method="post" noValidate onSubmit={change}>
+          <Field name="current" label="Senha atual" type="password" autoComplete="current-password" maxLength={128} error={errors.current} />
+          <Field
+            name="password"
+            label="Senha nova"
+            type="password"
+            autoComplete="new-password"
+            maxLength={128}
+            hint="Pelo menos 8 caracteres."
+            error={errors.password}
+          />
+          <button type="submit" className="outlined" aria-disabled={busy}>
+            {busy ? 'Trocando...' : 'Trocar a senha'}
+          </button>
+        </form>
+      )}
+    </details>
   )
 }

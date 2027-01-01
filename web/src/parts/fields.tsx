@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react'
-import { api, mayBeLoggedIn, rememberLogin, type ApiError } from '../api'
+import { api, mayBeLoggedIn, rememberLogin, useServer, type ApiError } from '../api'
 
 export type Values = Record<string, string>
 
@@ -63,7 +63,6 @@ export function Field({ name, label, error, hint, good, type = 'text', ...input 
   )
 }
 
-/** A plain link: the whole trip to Google happens on the server, and nothing of theirs runs here. */
 /** What both pages do when they open: tell when Google did not work, and let in whoever is still logged in. */
 export function useArrival(say: (problem: string) => void) {
   useEffect(() => {
@@ -78,8 +77,12 @@ export function useArrival(say: (problem: string) => void) {
   }, [])
 }
 
-/** `newcomer`: if it does not work out, the person comes back to the sign up, not to the login. */
+/**
+ * A plain link: the whole trip to Google happens on the server, and nothing of theirs runs here.
+ * `newcomer`: if it does not work out, the person comes back to the sign up, not to the login.
+ */
 export function GoogleButton({ newcomer = false }: { newcomer?: boolean }) {
+  if (!useServer('google')) return null
   return (
     <>
       <a href={newcomer ? '/api/google?newcomer=true' : '/api/google'} className="button google">

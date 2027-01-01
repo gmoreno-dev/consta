@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { FormScene } from '../scene/form'
 import { Logo } from './Logo'
+import { Waking } from './Waking'
 
 export type Plate = { label: string; on: boolean }
 
@@ -66,7 +67,10 @@ export function AuthPage({ plates, phrase, refused, done, children }: Props) {
         <a href="/" className="auth-logo" aria-label="Consta, voltar pro início">
           <Logo height={34} />
         </a>
-        <div className="auth-form">{children}</div>
+        <div className="auth-form">
+          {children}
+          <Waking />
+        </div>
       </main>
       <aside aria-hidden="true" className={kind} data-plates={count}>
         {kind === 'flat' ? <FlatBar plates={plates} /> : <canvas ref={canvas} />}

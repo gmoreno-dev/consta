@@ -43,7 +43,7 @@ export type History = {
   days: DayLog[]
   workouts: { date: string; kind: Kind | null; sets: Partial<Record<Muscle, number>> }[]
 }
-type Account = { email: string; has_password: boolean }
+type Account = { email: string; has_password: boolean; food_open: boolean }
 
 /**
  * Everything the app shows lives in the phone, so it opens at once and works without internet.
@@ -67,6 +67,7 @@ export type Store = {
   food_check?: FoodCheck | null
   askedReminder: boolean
   dismissed: string[] // the news they do not want to see again
+  bought: string[] // the foods already ticked in the shopping list, as week:food
   outbox: Record<string, object> // address: what to PUT there. Only the newest matters
 }
 
@@ -105,6 +106,7 @@ const EMPTY: Store = {
   foodPartial: {},
   askedReminder: false,
   dismissed: [],
+  bought: [],
   outbox: {},
 }
 
@@ -190,7 +192,7 @@ export function saveFood(food: FoodAnswers, menu: Menu | null) {
 /** Another week when Monday comes, or when the weight already asks for other portions. Without internet the old one stays. */
 async function freshMenu() {
   const { food, menu, draft, account } = store
-  if (!account || !food || !menu || !draft) return
+  if (!account?.food_open || !food || !menu || !draft) return
   const turn = food.vary ? turnOf(localDate()) : menu.turn
   const old = Math.floor(menu.turn / 10) !== Math.floor(turn / 10)
   if (!old && Math.abs(menu.protein - proteinTarget(draft.answers.weight_kg)) < 5) return
@@ -208,7 +210,7 @@ export async function refresh() {
     if (store.account && store.account.email !== me.email) {
       replace({ ...EMPTY, catalog: store.catalog }) // what another person left here must not end up in this account
     }
-    update({ account: { email: me.email, has_password: me.has_password } })
+    update({ account: { email: me.email, has_password: me.has_password, food_open: me.food_open } })
     // The plan made before the account. An account that already has one keeps its own.
     if (!me.answers && store.draft && !store.outbox['/me/plan']) send('/me/plan', planBody(store.draft))
     if (before === sent && !Object.keys(store.outbox).length) break // nothing changed here while it was coming

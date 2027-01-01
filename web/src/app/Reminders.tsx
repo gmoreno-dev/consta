@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError } from '../api'
 import { SLOTS, type Habit, type Slot } from './data'
+import { IphoneSteps, isIphone } from './Install'
 import { Sheet, type Notice } from './parts'
 import { getStore, send, update, useStore, type Settings } from './store'
 
@@ -12,7 +13,6 @@ const HOURS = [
 ] as const
 
 const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
-const isIphone = () => /iPhone|iPad/.test(navigator.userAgent)
 const asksSomething = ({ remind_hour, remind }: Settings) => remind_hour !== null || remind.length > 0
 
 export function saveSettings(change: Partial<Settings>) {
@@ -52,11 +52,7 @@ function useTurnOn(say: (notice?: Notice) => void) {
   const sheet = iphone && (
     <Sheet title="No iPhone falta um passo" onClose={() => setIphone(false)}>
       <p>A Apple só deixa um site avisar depois que ele vai pra Tela de Início.</p>
-      <ol className="steps-list">
-        <li>Abre a Consta no Safari e toca em Compartilhar, o quadrado com a seta pra cima.</li>
-        <li>Escolhe Adicionar à Tela de Início.</li>
-        <li>Abre a Consta pelo ícone novo e toca em Ligar avisos. Ele pode pedir pra você entrar de novo.</li>
-      </ol>
+      <IphoneSteps last="Abre a Consta pelo ícone novo e toca em Ligar avisos. Ele pode pedir pra você entrar de novo." />
     </Sheet>
   )
   return { on, sheet }
@@ -123,7 +119,11 @@ export function NotifyCard({ say }: { say: (notice?: Notice) => void }) {
   return (
     <section className="notify">
       <p>Os lembretes ainda não chegam nesse aparelho.</p>
-      <button type="button" className="outlined" onClick={() => void on('Avisos ligados.').then(() => setAllowed('Notification' in window && Notification.permission !== 'default'))}>
+      <button
+        type="button"
+        className="outlined"
+        onClick={() => void on('Avisos ligados.').then(() => setAllowed('Notification' in window && Notification.permission !== 'default'))}
+      >
         Ligar avisos
       </button>
       {sheet}
@@ -133,10 +133,12 @@ export function NotifyCard({ say }: { say: (notice?: Notice) => void }) {
 
 /** The hours of the day and which ones should call the person. */
 export function ReminderSheet({ onClose, say }: { onClose: () => void; say: (notice?: Notice) => void }) {
-  const { settings, menu } = useStore()
+  const { settings, menu, account } = useStore()
   const { on, sheet } = useTurnOn(say)
   if (sheet) return sheet
-  const slots = (Object.keys(SLOTS) as Slot[]).filter((slot) => (menu ? menu.options[slot] : slot !== 'morning' && slot !== 'supper'))
+  const slots = (Object.keys(SLOTS) as Slot[]).filter((slot) =>
+    menu && account!.food_open ? menu.options[slot] : slot !== 'morning' && slot !== 'supper',
+  )
   const { hours, hidden, remind, remind_hour } = settings
 
   function change(now: Partial<Settings>) {
