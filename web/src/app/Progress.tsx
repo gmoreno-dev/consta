@@ -1,9 +1,40 @@
 import { useEffect, useState } from 'react'
 import type { ApiError } from '../api'
-import { Body } from './Body'
-import { CARDIO_TARGET, KINDS, MUSCLES, addDays, br, join, letter, localDate, longDate, proteinDone, proteinTarget, sentence, setsByMuscle, toNumber, waterTarget, type Exercise, type Muscle } from './data'
+import { Body, Close } from './Body'
+import {
+  CARDIO_TARGET,
+  KINDS,
+  MUSCLES,
+  addDays,
+  br,
+  join,
+  letter,
+  localDate,
+  longDate,
+  proteinDone,
+  proteinTarget,
+  sentence,
+  setsByMuscle,
+  toNumber,
+  waterTarget,
+  type Exercise,
+  type Muscle,
+} from './data'
 import { Choice, Sheet, type Notice } from './parts'
-import { NOTHING, getStore, refreshHistory, savePastDay, savePlan, summary, todayLog, update, useStore, type DayLog, type History as Past, type Point } from './store'
+import {
+  NOTHING,
+  getStore,
+  refreshHistory,
+  savePastDay,
+  savePlan,
+  summary,
+  todayLog,
+  update,
+  useStore,
+  type DayLog,
+  type History as Past,
+  type Point,
+} from './store'
 
 const EMPTY: Past = { loads: [], weights: [], days: [], workouts: [] }
 const WEEKS = 4 // the server keeps this much at hand
@@ -77,7 +108,7 @@ function Week({ byId, go }: { byId: Map<number, Exercise>; go: (to: string) => v
 
   return (
     <>
-      <section>
+      <section className="tint green">
         <div className="week-title">
           <h2>{back ? `${short(dates[0]!)} a ${short(dates[6]!)}` : 'Últimos 7 dias'}</h2>
           <button type="button" className="outlined" aria-label="Semana anterior" disabled={back === WEEKS - 1} onClick={() => setBack(back + 1)}>
@@ -87,11 +118,26 @@ function Week({ byId, go }: { byId: Map<number, Exercise>; go: (to: string) => v
             →
           </button>
         </div>
-        <p>
-          {trained === 1 ? '1 treino' : `${trained} treinos`} de {answers.days}
-          {habits.map(({ key, name }) => `, ${name} em ${week.filter((day) => day.done.includes(key)).length}`)}
-          {cardio && `, ${minutes} de ${CARDIO_TARGET} min de cardio`}.
-        </p>
+        <dl className="figures">
+          <div className="workout">
+            <dt>
+              {trained === 1 ? 'treino' : 'treinos'} de {answers.days}
+            </dt>
+            <dd>{trained}</dd>
+          </div>
+          {habits.map(({ key, name }) => (
+            <div key={key} className={key}>
+              <dt>dias de {name}</dt>
+              <dd>{week.filter((day) => day.done.includes(key)).length}</dd>
+            </div>
+          ))}
+          {cardio && (
+            <div>
+              <dt>de {CARDIO_TARGET} min de cardio</dt>
+              <dd>{minutes}</dd>
+            </div>
+          )}
+        </dl>
         <ol className="week">
           {week.map(({ date, trained, done }) => {
             const names = [...(trained ? ['treino'] : []), ...habits.filter((h) => done.includes(h.key)).map((h) => h.name)]
@@ -104,7 +150,9 @@ function Week({ byId, go }: { byId: Map<number, Exercise>; go: (to: string) => v
                     {['workout', ...habits.map((h) => h.key)].toReversed().map((key, i) => {
                       const on = key === 'workout' ? trained : done.includes(key)
                       const width = { sleep: 20, water: 25, protein: 30, workout: 36 }[key]!
-                      return <rect key={key} className={on ? `on ${key}` : undefined} x={20 - width / 2} y={8 + i * 13} width={width} height="10" rx="3" />
+                      return (
+                        <rect key={key} className={on ? `on ${key}` : undefined} x={20 - width / 2} y={8 + i * 13} width={width} height="10" rx="3" />
+                      )
                     })}
                   </svg>
                   <span>
@@ -119,18 +167,10 @@ function Week({ byId, go }: { byId: Map<number, Exercise>; go: (to: string) => v
             )
           })}
         </ol>
-        <p className="legend">
-          <span className="workout">Treino</span>
-          {habits.map(({ key, name }) => (
-            <span key={key} className={key}>
-              {sentence(name)}
-            </span>
-          ))}
-        </p>
         <p className="fine">{fresh ? 'Esqueceu de anotar? Toca no dia.' : 'Pra anotar um dia que passou, precisa de internet.'}</p>
       </section>
 
-      <section className="muscles">
+      <section className="tint pale muscles">
         <h2>Séries por músculo</h2>
         <p>O que você fez {back ? 'nessa semana' : 'nos últimos 7 dias'}, perto do que a ficha pede.</p>
         <div>
@@ -202,11 +242,15 @@ function DaySheet({ log, workout, cardio, go, onClose }: DayProps) {
         </>
       )}
       <div className="numbers three">
-        {!settings.hidden.includes('protein') && <Amount label="Proteína, em g" value={log.protein_g} max={1000} onType={(protein_g) => change({ protein_g })} />}
+        {!settings.hidden.includes('protein') && (
+          <Amount label="Proteína, em g" value={log.protein_g} max={1000} onType={(protein_g) => change({ protein_g })} />
+        )}
         {!settings.hidden.includes('water') && (
           <Amount label="Água, em litros" value={log.water_ml / 1000} max={20} onType={(litres) => change({ water_ml: Math.round(litres * 1000) })} />
         )}
-        {cardio && <Amount label="Cardio, em min" value={log.cardio_min} max={1440} onType={(cardio_min) => change({ cardio_min: Math.round(cardio_min) })} />}
+        {cardio && (
+          <Amount label="Cardio, em min" value={log.cardio_min} max={1440} onType={(cardio_min) => change({ cardio_min: Math.round(cardio_min) })} />
+        )}
       </div>
       {!settings.hidden.includes('sleep') && (
         <div className="sleep">
@@ -263,11 +307,14 @@ function Weight({ weights, say }: { weights: Past['weights']; say: Props['say'] 
     const today = localDate()
     update({ history: { ...history, weights: [...history.weights.filter((w) => w.date !== today), { date: today, kg }] } })
     setOpen(false)
-    say({ text: `Anotado. Sua proteína agora é ${proteinTarget(kg)} g por dia.`, undo: () => savePlan({ ...getStore().draft!, answers: undo.answers }) })
+    say({
+      text: `Anotado. Sua proteína agora é ${proteinTarget(kg)} g por dia.`,
+      undo: () => savePlan({ ...getStore().draft!, answers: undo.answers }),
+    })
   }
 
   return (
-    <section>
+    <section className="tint dark weight">
       <div className="week-title">
         <h2>Seu peso</h2>
         <span className="kg">{br(now)} kg</span>
@@ -307,42 +354,71 @@ function Weight({ weights, say }: { weights: Past['weights']; say: Props['say'] 
 function Loads({ loads, byId }: { loads: Point[]; byId: Map<number, Exercise> }) {
   const { last } = useStore()
   const [open, setOpen] = useState<number>()
+  const [all, setAll] = useState(false)
   const groups = new Map<number, Point[]>()
   for (const point of loads) groups.set(point.exercise_id, [...(groups.get(point.exercise_id) ?? []), point])
   const rows = [...groups.values()].sort((a, b) => b.at(-1)!.date.localeCompare(a.at(-1)!.date))
-  const grown = rows.filter((row) => row.at(-1)!.kg > row[0]!.kg).length
+  const more = (row: Point[]) => row.at(-1)!.kg - row[0]!.kg
+  const best = rows.filter((row) => more(row) > 0).sort((a, b) => more(b) - more(a))[0]
+  const grown = rows.filter((row) => more(row) > 0).length
 
   return (
-    <section>
+    <section className="tint dark loads">
       <h2>Suas cargas</h2>
+      {best && (
+        <p className="best">
+          <b>+{br(more(best))} kg</b> {byId.get(best[0]!.exercise_id)?.name}, sua maior subida
+        </p>
+      )}
       <p>
         {rows.length === 0
           ? 'Faz o primeiro treino e elas entram sozinhas.'
           : `${grown === 0 ? '' : grown === 1 ? '1 exercício ficou mais pesado. ' : `${grown} exercícios ficaram mais pesados. `}Toca num deles pra ver a história.`}
       </p>
       <ul className="exercises">
-        {rows.map((row) => {
+        {(all ? rows : rows.slice(0, 6)).map((row) => {
           const id = row[0]!.exercise_id
           const now = row.at(-1)!
-          const more = now.kg - row[0]!.kg
           return (
             <li key={id}>
               <button type="button" className="exercise history" aria-expanded={open === id} onClick={() => setOpen(open === id ? undefined : id)}>
+                {byId.has(id) && <Close muscle={byId.get(id)!.muscle} />}
                 <span>
                   <b>{byId.get(id)?.name}</b>
                   <small>
-                    {now.reps.join(', ')} repetições{more > 0 && `, subiu ${br(more)} kg`}
+                    {now.reps.join(', ')} repetições{more(row) > 0 && `, subiu ${br(more(row))} kg`}
                   </small>
                   {last[id]?.stuck && <small className="stuck-load">Parado há três treinos</small>}
                 </span>
-                <span className="kg">{br(now.kg)} kg</span>
+                <span className="kg">
+                  {br(now.kg)} kg
+                  <Spark row={row} />
+                </span>
               </button>
               {open === id && <Story row={row} />}
             </li>
           )
         })}
       </ul>
+      {!all && rows.length > 6 && (
+        <button type="button" className="outlined" onClick={() => setAll(true)}>
+          Ver os {rows.length} exercícios
+        </button>
+      )}
     </section>
+  )
+}
+
+/** Only the shape of the way up. The story has the numbers. */
+function Spark({ row }: { row: Point[] }) {
+  const kilos = row.slice(-8).map((point) => point.kg)
+  const low = Math.min(...kilos)
+  const high = Math.max(...kilos)
+  if (high === low) return null
+  return (
+    <svg className="spark" viewBox="0 0 56 28" aria-hidden="true">
+      <polyline points={kilos.map((kg, i) => `${3 + (i * 50) / (kilos.length - 1)},${25 - ((kg - low) * 22) / (high - low)}`).join(' ')} />
+    </svg>
   )
 }
 
@@ -387,7 +463,12 @@ function Line({ points }: { points: { date: string; kg: number }[] }) {
   const x = (p: { date: string }) => 12 + ((time(p) - time(first)) * (WIDTH - 24)) / (time(last) - time(first) || 1)
   const y = (kg: number) => (top === low ? HEIGHT / 2 : HEIGHT - 16 - ((kg - low) * (HEIGHT - 44)) / (top - low))
   return (
-    <svg className="line-chart" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`De ${br(first.kg)} kg em ${short(first.date)} pra ${br(last.kg)} kg em ${short(last.date)}`}>
+    <svg
+      className="line-chart"
+      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      role="img"
+      aria-label={`De ${br(first.kg)} kg em ${short(first.date)} pra ${br(last.kg)} kg em ${short(last.date)}`}
+    >
       <polyline points={points.map((p) => `${x(p)},${y(p.kg)}`).join(' ')} />
       {points.map((p) => (
         <circle key={p.date} cx={x(p)} cy={y(p.kg)} r={p === last ? 6 : 4} className={p === last ? 'last' : undefined}>

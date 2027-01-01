@@ -184,6 +184,27 @@ test('writing down an old workout leaves the one of today alone', async ({ page 
   await deleteAccount(page)
 })
 
+test('the progress shows a few loads, and the rest when asked', async ({ page }) => {
+  await answer(page)
+  await saveAccount(page)
+  const { days } = await saved(page)
+  const ids = [...new Set((days as { exercises: { exercise_id: number }[] }[]).flatMap((day) => day.exercises.map((e) => e.exercise_id)))].slice(0, 8)
+  for (const [back, kg] of [
+    [3, 20],
+    [1, 25],
+  ] as const) {
+    const sets = ids.map((exercise_id, i) => ({ exercise_id, number: 1, weight_kg: kg + (back === 1 ? i : 0), reps: 10, reps_left: 2 }))
+    await server(page, 'PUT', `/workouts/${await ago(page, back)}`, { day: 0, sets, finished: true })
+  }
+  await openTab(page, 'Progresso')
+  await expect(page.getByText('+12 kg')).toBeVisible() // the one that went up the most
+  await expect(page.locator('.history')).toHaveCount(6)
+  await button(page, 'Ver os 8 exercícios').click()
+  await expect(page.locator('.history')).toHaveCount(8)
+  await checkScreen(page)
+  await deleteAccount(page)
+})
+
 test('the weight is written down in the progress and fixes the protein', async ({ page }) => {
   await answer(page)
   await saveAccount(page)

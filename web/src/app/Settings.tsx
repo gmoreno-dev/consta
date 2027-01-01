@@ -65,21 +65,28 @@ export function Settings({ byId, go, say }: Props) {
     <main className="settings enter">
       <h1 tabIndex={-1}>Ajustes</h1>
       <p className="lead">Muda uma coisa e a ficha se refaz sozinha. Suas cargas continuam.</p>
-      <ul className="lines">
-        {questionsFor(answers).map((question) => (
-          <Line key={question} name={text[question][0]} value={text[question][1]} onClick={() => go(`mudar-${question}`)} />
-        ))}
-      </ul>
-      <section className="day-settings">
+      <section className="tint green">
+        <h2>Seu treino</h2>
+        <ul className="lines">
+          {questionsFor(answers).map((question) => (
+            <Line key={question} name={text[question][0]} value={text[question][1]} onClick={() => go(`mudar-${question}`)} />
+          ))}
+        </ul>
+      </section>
+      <section className="tint dark">
         <h2>Seu dia</h2>
         <ul className="lines">
           <Line name="Lembretes e horas" value={called.length ? sentence(join(called)) : 'Desligados'} onClick={() => setOpen('reminders')} />
-          <Line name="Descanso entre as séries" value={`${br(settings.rest_seconds / 60)} min, ${settings.sound ? 'com' : 'sem'} som`} onClick={() => setOpen('rest')} />
+          <Line
+            name="Descanso entre as séries"
+            value={`${br(settings.rest_seconds / 60)} min, ${settings.sound ? 'com' : 'sem'} som`}
+            onClick={() => setOpen('rest')}
+          />
         </ul>
       </section>
 
       {gone.length > 0 && (
-        <section>
+        <section className="tint dark">
           <h2>O que você tirou</h2>
           <p>Toca pra trazer de volta.</p>
           <div className="chips">
@@ -92,7 +99,7 @@ export function Settings({ byId, go, say }: Props) {
         </section>
       )}
 
-      <section>
+      <section className="tint dark">
         <h2>O que aparece no dia</h2>
         {(Object.entries(HABITS) as [Habit, string][]).map(([habit, name]) => (
           <label key={habit} className="switch">
@@ -122,7 +129,11 @@ export function Settings({ byId, go, say }: Props) {
       {open === 'reminders' && <ReminderSheet onClose={close} say={say} />}
       {open === 'rest' && (
         <Sheet title="Descanso entre as séries" onClose={close}>
-          <RestPicker seconds={settings.rest_seconds} sound={settings.sound} onPick={(rest_seconds, sound) => saveSettings({ rest_seconds, sound })} />
+          <RestPicker
+            seconds={settings.rest_seconds}
+            sound={settings.sound}
+            onPick={(rest_seconds, sound) => saveSettings({ rest_seconds, sound })}
+          />
         </Sheet>
       )}
     </main>
@@ -165,7 +176,7 @@ function Account({ email, hasPassword }: { email: string; hasPassword: boolean }
   }
 
   return (
-    <section className="account">
+    <section className="tint dark account">
       <h2>Sua conta</h2>
       <p>{email}</p>
       <div className="row">

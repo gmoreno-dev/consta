@@ -8,7 +8,19 @@ export type Slot = 'breakfast' | 'morning' | 'lunch' | 'snack' | 'dinner' | 'sup
 export type Avoid = 'lactose' | 'milk' | 'gluten' | 'egg' | 'fish' | 'shrimp' | 'peanut' | 'nuts' | 'soy' | 'vegetarian' | 'vegan'
 export type Group = 'carb' | 'bean' | 'main' | 'veg' | 'fruit' | 'bread' | 'milk' | 'filling' | 'fat'
 /** The numbers are of one portion. */
-export type Food = { name: string; group: Group; kcal: number; protein: number; one: string; many: string; grams: number; contains: string[]; most: number; step: number; instead: Avoid[] }
+export type Food = {
+  name: string
+  group: Group
+  kcal: number
+  protein: number
+  one: string
+  many: string
+  grams: number
+  contains: string[]
+  most: number
+  step: number
+  instead: Avoid[]
+}
 export type Foods = Record<string, Food>
 export type Meal = { key: string; name: string; main: string; parts: { food: string; n: number }[] }
 /** A week, Monday first. Each day says which one of the options goes at each time. */
@@ -154,7 +166,8 @@ export const addDays = (date: string, days: number) => {
 }
 
 /** segunda, 28 de dezembro */
-export const longDate = (date: string) => new Date(`${date}T12:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace('-feira', '')
+export const longDate = (date: string) =>
+  new Date(`${date}T12:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace('-feira', '')
 
 /** The rest and some 40 seconds of work for each set. A draft. */
 export const minutes = (list: { sets: number }[], rest: number) => Math.round((list.reduce((sum, e) => sum + e.sets, 0) * (0.7 + rest / 60)) / 5) * 5
@@ -173,7 +186,8 @@ export const total = (meal: Meal, foods: Foods) => {
 }
 export const partText = ({ food, n }: Meal['parts'][number], foods: Foods) => `${n} ${n === 1 ? foods[food]!.one : foods[food]!.many}`
 /** What this person can eat, after what they told to avoid. */
-export const allowed = (foods: Foods, avoid: Avoid[]) => Object.keys(foods).filter((id) => !avoid.some((a) => foods[id]!.contains.includes(AVOIDS[a][1])))
+export const allowed = (foods: Foods, avoid: Avoid[]) =>
+  Object.keys(foods).filter((id) => !avoid.some((a) => foods[id]!.contains.includes(AVOIDS[a][1])))
 /** The usual foods, for who eats everything: soy milk only shows up for who cannot have the other one. */
 export const usual = (foods: Foods, avoid: Avoid[]) =>
   allowed(foods, avoid).filter((id) => !foods[id]!.instead.length || foods[id]!.instead.some((a) => avoid.includes(a)))
@@ -182,6 +196,12 @@ export const weekday = (date: string) => (new Date(`${date}T12:00`).getDay() + 6
 /** Changes every Monday. Up to ten different weeks fit in the same one, for who asks for another. */
 export const turnOf = (date: string) => Math.floor((Date.parse(date) / 864e5 + 3) / 7) * 10
 export const lean = (height: number, weight: number) => weight / (height / 100) ** 2 < 22 // the same as in the API
+
+/** From the sets of a workout to how strong each muscle is painted. */
+export function paintOf(sets: Partial<Record<Muscle, number>>) {
+  const most = Math.max(...Object.values(sets))
+  return Object.fromEntries(Object.entries(sets).map(([muscle, count]) => [muscle, 0.45 + (0.55 * count) / most])) as Partial<Record<Muscle, number>>
+}
 
 /** Sets of each muscle in these days. */
 export function setsByMuscle(days: { exercises: { exercise_id: number; sets: number }[] }[], byId: Map<number, Exercise>) {

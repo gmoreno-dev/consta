@@ -28,6 +28,40 @@ function oneSide(load: number) {
   return plates
 }
 
+/** The whole barbell, with the plates of this load on both sides. */
+export function BarWith({ load }: { load: number }) {
+  let edge = COLLAR // the plates go outwards from the collar
+  const drawn = oneSide(load).map((plate) => {
+    edge -= plate.width
+    const x = edge
+    edge -= 3
+    return { ...plate, x }
+  })
+  return (
+    <svg aria-hidden="true" viewBox="0 0 1000 250">
+      <g key={load} className="jolt" fill="#DCE8E3">
+        <rect x="24" y="114" width={COLLAR - 24} height="22" rx="4" />
+        <rect x={1000 - COLLAR} y="114" width={COLLAR - 24} height="22" rx="4" />
+        <rect x={COLLAR} y="119" width={1000 - COLLAR * 2} height="12" />
+        <rect x={COLLAR} y="96" width="15" height="58" rx="4" />
+        <rect x={985 - COLLAR} y="96" width="15" height="58" rx="4" />
+      </g>
+      {drawn.map((plate, i) => (
+        <g key={`${i} ${plate.kg}`}>
+          {[plate.x, 1000 - plate.x - plate.width].map((x, side) => (
+            <g key={side} className={side ? 'from-right' : 'from-left'}>
+              <rect x={x} y={125 - plate.height / 2} width={plate.width} height={plate.height} rx="7" fill={plate.fill} />
+              <text x={x + plate.width / 2} y="131" textAnchor="middle" fontSize={plate.size} fill={plate.ink}>
+                {br(plate.kg)}
+              </text>
+            </g>
+          ))}
+        </g>
+      ))}
+    </svg>
+  )
+}
+
 export function Loader() {
   const [load, setLoad] = useState(87.5)
   const add = (kg: number) => setLoad(Math.min(MAX, Math.max(BAR, load + kg)))
@@ -36,14 +70,6 @@ export function Loader() {
   const names = plates.map((plate) => br(plate.kg))
   const last = names.pop()
   const summary = last ? `De cada lado: ${names.length ? `${names.join(', ')} e ` : ''}${last} kg.` : 'Só a barra, sem anilha.'
-
-  let edge = COLLAR // the plates go outwards from the collar
-  const drawn = plates.map((plate) => {
-    edge -= plate.width
-    const x = edge
-    edge -= 3
-    return { ...plate, x }
-  })
 
   return (
     <section id="barra" className="panel loader">
@@ -58,27 +84,7 @@ export function Loader() {
           +
         </button>
       </div>
-      <svg aria-hidden="true" viewBox="0 0 1000 250">
-        <g key={load} className="jolt" fill="#DCE8E3">
-          <rect x="24" y="114" width={COLLAR - 24} height="22" rx="4" />
-          <rect x={1000 - COLLAR} y="114" width={COLLAR - 24} height="22" rx="4" />
-          <rect x={COLLAR} y="119" width={1000 - COLLAR * 2} height="12" />
-          <rect x={COLLAR} y="96" width="15" height="58" rx="4" />
-          <rect x={985 - COLLAR} y="96" width="15" height="58" rx="4" />
-        </g>
-        {drawn.map((plate, i) => (
-          <g key={`${i} ${plate.kg}`}>
-            {[plate.x, 1000 - plate.x - plate.width].map((x, side) => (
-              <g key={side} className={side ? 'from-right' : 'from-left'}>
-                <rect x={x} y={125 - plate.height / 2} width={plate.width} height={plate.height} rx="7" fill={plate.fill} />
-                <text x={x + plate.width / 2} y="131" textAnchor="middle" fontSize={plate.size} fill={plate.ink}>
-                  {br(plate.kg)}
-                </text>
-              </g>
-            ))}
-          </g>
-        ))}
-      </svg>
+      <BarWith load={load} />
       <p className="summary">{summary}</p>
       <label>
         Carga total, com a barra de 20

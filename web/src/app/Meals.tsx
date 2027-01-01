@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { ApiError } from '../api'
-import { KINDS, SLOTS, br, letter, localDate, partText, proteinTarget, toNumber, total, usual, weekday, type Meal, type Slot } from './data'
+import { KINDS, SLOTS, br, letter, localDate, partText, proteinTarget, sentence, toNumber, total, usual, weekday, type Meal, type Slot } from './data'
+import { Dish } from './Dish'
 import { Sheet, type Notice } from './parts'
 import { askMenu, getStore, saveFood, saveLog, todayLog, useStore } from './store'
 import { Studies, Why } from './why'
@@ -31,7 +32,10 @@ function eat(grams: number, text: string, say: Props['say']) {
 function mark(slot: Slot, grams: number | undefined) {
   const { protein_g, eaten } = todayLog(getStore())
   const { [slot]: before = 0, ...rest } = eaten
-  saveLog({ protein_g: Math.min(Math.max(0, protein_g - before + (grams ?? 0)), 1000), eaten: grams === undefined ? rest : { ...rest, [slot]: grams } })
+  saveLog({
+    protein_g: Math.min(Math.max(0, protein_g - before + (grams ?? 0)), 1000),
+    eaten: grams === undefined ? rest : { ...rest, [slot]: grams },
+  })
 }
 
 /** The meals of a day, one under the other. `today`: they can be marked. */
@@ -42,11 +46,15 @@ export function MealRow({ slot, meal, today, onOpen }: { slot: Slot; meal: Meal;
   return (
     <>
       <button type="button" className="what" onClick={onOpen}>
-        <b>{SLOTS[slot]}</b>
-        <small>
-          {meal.name}, {!store.food!.hide_kcal && `${br(kcal)} kcal e `}
-          {eaten ?? protein} g de proteína
-        </small>
+        <Dish meals={[meal]} foods={store.catalog!.foods} />
+        <span>
+          {SLOTS[slot]}
+          <b>{meal.name}</b>
+          <small>
+            {!store.food!.hide_kcal && `${br(kcal)} kcal e `}
+            {eaten ?? protein} g de proteína
+          </small>
+        </span>
       </button>
       {today && (
         <button
@@ -56,6 +64,9 @@ export function MealRow({ slot, meal, today, onOpen }: { slot: Slot; meal: Meal;
           aria-label={`Comi: ${SLOTS[slot].toLowerCase()}`}
           onClick={() => mark(slot, eaten === undefined ? protein : undefined)}
         >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 12.5 10 17.5 19 7" />
+          </svg>
           Comi
         </button>
       )}
@@ -89,8 +100,11 @@ export function DayLine({ go, say, day, trained, onStart }: Props) {
       row: (
         <>
           <button type="button" className="what" onClick={trained ? () => go('progresso') : onStart}>
-            <b>Treino {letter(day)}</b>
-            <small>{KINDS[draft!.days[day]!.kind]}</small>
+            <span className="disc">{letter(day)}</span>
+            <span>
+              Treino {letter(day)}
+              <b>{sentence(KINDS[draft!.days[day]!.kind])}</b>
+            </span>
           </button>
           {trained && <span className="check on">Feito</span>}
         </>
@@ -103,20 +117,25 @@ export function DayLine({ go, say, day, trained, onStart }: Props) {
       key: 'sleep',
       row: (
         <div className="what">
-          <b>Dormir</b>
-          <small>Hora de ir desligando</small>
+          <span className="disc">7 h</span>
+          <span>
+            Dormir
+            <b>Hora de ir desligando</b>
+          </span>
         </div>
       ),
     })
   }
   rows.sort((a, b) => a.hour - b.hour)
+  const hour = new Date().getHours()
+  const upNext = rows.find((row) => row.hour >= hour && log.eaten[row.key as Slot] === undefined)?.key
 
   return (
-    <section>
+    <section className="tint pale my-day">
       <h3>
         {rows.length ? 'Seu dia' : 'Proteína'}
         <small aria-live="polite">
-          {log.protein_g} de{' '}
+          <b>{log.protein_g}</b> de{' '}
           <Why
             question={`Por que ${target} g de proteína?`}
             answer={`São 1,6 g por quilo, e você pesa ${kilos} kg. No app, o dia já conta a partir de 1,4 g por quilo, e esse 1,4 é escolha nossa.`}
@@ -130,7 +149,7 @@ export function DayLine({ go, say, day, trained, onStart }: Props) {
       {rows.length > 0 && (
         <ol className="day-line">
           {rows.map(({ hour, key, row }) => (
-            <li key={key} className={key}>
+            <li key={key} className={key === upNext ? `${key} up-next` : key}>
               <span className="hour">{hour}h</span>
               {row}
             </li>
@@ -138,7 +157,7 @@ export function DayLine({ go, say, day, trained, onStart }: Props) {
         </ol>
       )}
       {!menu && (
-        <div className="paper-box invite">
+        <div className="invite">
           <h4>O que você vai comer hoje?</h4>
           <p>Marca o que você come de boa, e o app monta a semana só com isso.</p>
           <button type="button" className="dark" onClick={() => go('comida-1')}>
@@ -149,7 +168,11 @@ export function DayLine({ go, say, day, trained, onStart }: Props) {
       <h4>Comeu outra coisa?</h4>
       <div className="chips">
         {log.protein_g === 0 && log.protein_yesterday_g > 0 && (
-          <button type="button" className="chip light" onClick={() => eat(log.protein_yesterday_g, `Copiei o dia de ontem: ${log.protein_yesterday_g} g.`, say)}>
+          <button
+            type="button"
+            className="chip light"
+            onClick={() => eat(log.protein_yesterday_g, `Copiei o dia de ontem: ${log.protein_yesterday_g} g.`, say)}
+          >
             Igual a ontem
           </button>
         )}
@@ -219,7 +242,10 @@ export function MealSheet({ day, slot, onClose, say }: { day: number; slot: Slot
 
   function portions(id: string, count: number) {
     const parts = count ? meal.parts.map((part) => (part.food === id ? { ...part, n: count } : part)) : meal.parts.filter((part) => part.food !== id)
-    pick(n, options.map((option) => (option === meal ? { ...meal, parts } : option)))
+    pick(
+      n,
+      options.map((option) => (option === meal ? { ...meal, parts } : option)),
+    )
     if (!count) setGone({ id, undo: () => pick(n, options) })
   }
 
@@ -238,17 +264,20 @@ export function MealSheet({ day, slot, onClose, say }: { day: number; slot: Slot
 
   if (choosing) {
     return (
-      <Sheet title={`${SLOTS[slot]}: o que você quer?`} onClose={onClose}>
+      <Sheet key="choose" title={`${SLOTS[slot]}: o que você quer?`} onClose={onClose}>
         <div className="stack">
           {options.map((option, i) => {
             const sum = total(option, foods)
             return (
               <button key={option.key} type="button" aria-pressed={i === n} onClick={() => pick(i)}>
-                <b>{option.name}</b>
-                <small>
-                  {!food.hide_kcal && `${br(sum.kcal)} kcal e `}
-                  {sum.protein} g de proteína
-                </small>
+                <Dish meals={[option]} foods={foods} />
+                <span>
+                  <b>{option.name}</b>
+                  <small>
+                    {!food.hide_kcal && `${br(sum.kcal)} kcal e `}
+                    {sum.protein} g de proteína
+                  </small>
+                </span>
               </button>
             )
           })}
@@ -258,6 +287,7 @@ export function MealSheet({ day, slot, onClose, say }: { day: number; slot: Slot
   }
   return (
     <Sheet title={SLOTS[slot]} onClose={onClose}>
+      <Dish meals={[meal]} foods={foods} />
       <p className="meal-name">{meal.name}</p>
       <p aria-live="polite">
         {!food.hide_kcal && `${br(kcal)} kcal e `}
@@ -268,7 +298,12 @@ export function MealSheet({ day, slot, onClose, say }: { day: number; slot: Slot
           const { name, most, step, grams } = foods[part.food]!
           return (
             <li key={part.food}>
-              <button type="button" aria-label={`Menos ${name}`} disabled={meal.parts.length === 1 && part.n <= step} onClick={() => portions(part.food, part.n - step)}>
+              <button
+                type="button"
+                aria-label={`Menos ${name}`}
+                disabled={meal.parts.length === 1 && part.n <= step}
+                onClick={() => portions(part.food, part.n - step)}
+              >
                 −
               </button>
               <span>

@@ -1,9 +1,30 @@
 import { useState } from 'react'
 import { api, type ApiError } from '../api'
-import { AVOIDS, allowed, br, join, lean, localDate, sentence, toNumber, toggle, total, turnOf, usual, weekday, type Avoid, type FoodAnswers, type Group, type Slot } from './data'
+import { Art } from './Art'
+import { Dish } from './Dish'
+import {
+  AVOIDS,
+  allowed,
+  br,
+  join,
+  lean,
+  localDate,
+  sentence,
+  toNumber,
+  toggle,
+  total,
+  turnOf,
+  usual,
+  weekday,
+  type Avoid,
+  type FoodAnswers,
+  type Group,
+  type Meal,
+  type Slot,
+} from './data'
 import { MealRow, MealSheet, useDay } from './Meals'
 import { Choice, Line, type Notice } from './parts'
-import { Bar } from './Questions'
+import { Bar, Plates } from './Questions'
 import { saveSettings } from './Reminders'
 import { askMenu, saveFood, update, useStore } from './store'
 import { Studies, Why } from './why'
@@ -21,17 +42,17 @@ const TEXT: Record<Question, [title: string, help: string]> = {
   vary: ['Você enjoa fácil?', 'Dá pra mudar depois.'],
 }
 const QUESTIONS = Object.keys(TEXT) as Question[]
-type Option<T> = [value: T, title: string, text: string]
+type Option<T> = [value: T, title: string, text: string, art?: string]
 const ACTIVITIES: Option<FoodAnswers['activity']>[] = [
-  ['sitting', 'Sentado a maior parte', 'Escritório, estudo ou direção'],
-  ['moving', 'Em pé ou andando', 'Loja, cozinha ou sala de aula'],
-  ['heavy', 'Trabalho pesado', 'Obra, carga ou roça'],
+  ['sitting', 'Sentado a maior parte', 'Escritório, estudo ou direção', 'chair'],
+  ['moving', 'Em pé ou andando', 'Loja, cozinha ou sala de aula', 'shoe'],
+  ['heavy', 'Trabalho pesado', 'Obra, carga ou roça', 'crate'],
 ]
 const AIMS: Option<FoodAnswers['aim']>[] = [
-  ['gain', 'Subir no ritmo certo', 'Uns 10% acima do que você gasta'],
-  ['gain_fast', 'Subir mais rápido', 'Uns 20% acima. Vem mais gordura junto'],
-  ['keep', 'Ficar no mesmo peso', 'Come o que gasta'],
-  ['lose', 'Baixar devagar', 'Pra perder gordura e segurar o músculo'],
+  ['gain', 'Subir no ritmo certo', 'Uns 10% acima do que você gasta', 'up'],
+  ['gain_fast', 'Subir mais rápido', 'Uns 20% acima. Vem mais gordura junto', 'up-fast'],
+  ['keep', 'Ficar no mesmo peso', 'Come o que gasta', 'flat'],
+  ['lose', 'Baixar devagar', 'Pra perder gordura e segurar o músculo', 'down'],
 ]
 const MEALS: Option<number>[] = [
   [3, 'vezes', 'Café, almoço e jantar, mais caprichados'],
@@ -40,8 +61,8 @@ const MEALS: Option<number>[] = [
   [6, 'vezes', 'Umas 3 horas entre uma e outra'],
 ]
 const VARY: Option<boolean>[] = [
-  [true, 'Enjoo, quero variar', 'Sete dias diferentes, e outra semana toda segunda'],
-  [false, 'Prefiro repetir', 'Dois dias que se revezam. É mais fácil de comprar e fazer'],
+  [true, 'Enjoo, quero variar', 'Sete dias diferentes, e outra semana toda segunda', 'many'],
+  [false, 'Prefiro repetir', 'Dois dias que se revezam. É mais fácil de comprar e fazer', 'two'],
 ]
 const CARE = [
   'Diabetes',
@@ -96,8 +117,28 @@ export function FoodQuestions({ question: at, go, say }: QuestionProps) {
     if (!editing) update({ foodPartial: now })
     if (!editing && step + 1 < QUESTIONS.length && !now.care) return go(`comida-${step + 2}`)
 
-    const defaults = { height_cm: 170, activity: 'sitting', aim: 'keep', care: false, avoid: [], likes: null, meals: 4, full_fast: false, vary: true } as const
-    const full: FoodAnswers = { ...defaults, loved: [], hide_kcal: false, extra: 0, since: null, ...store.food, ...now, avoid: now.avoid ?? [], likes: now.likes ?? null }
+    const defaults = {
+      height_cm: 170,
+      activity: 'sitting',
+      aim: 'keep',
+      care: false,
+      avoid: [],
+      likes: null,
+      meals: 4,
+      full_fast: false,
+      vary: true,
+    } as const
+    const full: FoodAnswers = {
+      ...defaults,
+      loved: [],
+      hide_kcal: false,
+      extra: 0,
+      since: null,
+      ...store.food,
+      ...now,
+      avoid: now.avoid ?? [],
+      likes: now.likes ?? null,
+    }
     if (['height', 'activity', 'aim'].includes(question)) Object.assign(full, { extra: 0, since: localDate() }) // another target: the scale starts over
     // What cannot be eaten anymore leaves the list of likes too.
     if (full.likes) full.likes = full.likes.filter((id) => allowed(foods, full.avoid).includes(id))
@@ -107,10 +148,10 @@ export function FoodQuestions({ question: at, go, say }: QuestionProps) {
       const menu = full.care ? null : await askMenu(full, turnOf(localDate()))
       const { hidden, hours } = store.settings
       saveFood(full, menu)
-      if (full.care) saveSettings({ hidden: [...new Set([...hidden, 'protein' as const])] }) // not even that number
+      if (full.care)
+        saveSettings({ hidden: [...new Set([...hidden, 'protein' as const])] }) // not even that number
       else if (store.food?.care) saveSettings({ hidden: hidden.filter((habit) => habit !== 'protein') })
-      if (menu && !store.menu && Object.values(HOURS).some((some) => same(some, hours)))
-        saveSettings({ hours: { ...hours, ...HOURS[full.meals] } })
+      if (menu && !store.menu && Object.values(HOURS).some((some) => same(some, hours))) saveSettings({ hours: { ...hours, ...HOURS[full.meals] } })
       go('comida')
       if (editing) say({ text: 'Pronto, a semana se refez.' })
     } catch (error) {
@@ -127,14 +168,15 @@ export function FoodQuestions({ question: at, go, say }: QuestionProps) {
   }
 
   const list = <K extends keyof FoodAnswers>(key: K, options: Option<FoodAnswers[K]>[], more?: Partial<FoodAnswers>) => (
-    <div className="stack">
-      {options.map(([value, name, text]) => (
+    <div className={`stack pick-${key}`}>
+      {options.map(([value, name, text, art]) => (
         <Choice key={name + text} on={known[key] === value} onClick={() => void answer({ ...more, [key]: value })} className="wide">
           {typeof value === 'number' && <span className="big">{value}</span>}
           <span>
             <b>{name}</b>
             <small>{text}</small>
           </span>
+          {art && <Art name={art} />}
         </Choice>
       ))}
     </div>
@@ -146,7 +188,10 @@ export function FoodQuestions({ question: at, go, say }: QuestionProps) {
     height: ['Continuar', answerHeight],
     care: [care.length ? 'Continuar' : 'Nenhum desses', () => void answer({ care: care.length > 0 })],
     avoid: [avoid.length ? 'Continuar' : 'Posso comer de tudo', () => void answer({ avoid })],
-    likes: [likes.length ? `Só ${likes.length === 1 ? 'essa comida' : `essas ${likes.length} comidas`}` : 'Como de tudo', () => void answer({ likes: likes.length ? likes : null })],
+    likes: [
+      likes.length ? `Só ${likes.length === 1 ? 'essa comida' : `essas ${likes.length} comidas`}` : 'Como de tudo',
+      () => void answer({ likes: likes.length ? likes : null }),
+    ],
   }
   const [label, run] = button[question] ?? []
 
@@ -162,6 +207,13 @@ export function FoodQuestions({ question: at, go, say }: QuestionProps) {
       <main key={question} className="enter">
         <h1 tabIndex={-1}>{title}</h1>
         <p className="lead">{help}</p>
+        <div className={`building for-${question}`} aria-hidden="true">
+          {question === 'likes' && likes.length ? (
+            <Dish meals={[{ key: '', name: '', main: '', parts: likes.map((food) => ({ food, n: 1 })) }]} foods={foods} />
+          ) : (
+            <Plates on={editing ? QUESTIONS.length : step} total={QUESTIONS.length} />
+          )}
+        </div>
         {question === 'height' && (
           <form
             id="height"
@@ -174,7 +226,15 @@ export function FoodQuestions({ question: at, go, say }: QuestionProps) {
             <div className="numbers">
               <label>
                 Altura, em cm
-                <input name="height" inputMode="decimal" autoComplete="off" maxLength={4} placeholder="170" value={height} onChange={(e) => (setHeight(e.target.value), setWarning(''))} />
+                <input
+                  name="height"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  maxLength={4}
+                  placeholder="170"
+                  value={height}
+                  onChange={(e) => (setHeight(e.target.value), setWarning(''))}
+                />
               </label>
             </div>
           </form>
@@ -222,7 +282,13 @@ export function FoodQuestions({ question: at, go, say }: QuestionProps) {
                     <legend>{name}</legend>
                     <div className="chips">
                       {some.map((id) => (
-                        <button key={id} type="button" className="chip" aria-pressed={likes.includes(id)} onClick={() => (setLikes(toggle(likes, id)), setWarning(''))}>
+                        <button
+                          key={id}
+                          type="button"
+                          className="chip"
+                          aria-pressed={likes.includes(id)}
+                          onClick={() => (setLikes(toggle(likes, id)), setWarning(''))}
+                        >
                           {sentence(foods[id]!.name)}
                         </button>
                       ))}
@@ -261,7 +327,13 @@ export function FoodQuestions({ question: at, go, say }: QuestionProps) {
           {(question === 'care' || question === 'avoid') && (
             <p>Isso é dado de saúde. Ao continuar, você autoriza a Consta a usar só pra montar sua comida.</p>
           )}
-          <button type={question === 'height' ? 'submit' : 'button'} form={question === 'height' ? 'height' : undefined} className="button" aria-disabled={busy} onClick={question === 'height' ? undefined : run}>
+          <button
+            type={question === 'height' ? 'submit' : 'button'}
+            form={question === 'height' ? 'height' : undefined}
+            className="button"
+            aria-disabled={busy}
+            onClick={question === 'height' ? undefined : run}
+          >
             {busy ? 'Montando sua semana...' : label}
           </button>
         </footer>
@@ -270,7 +342,8 @@ export function FoodQuestions({ question: at, go, say }: QuestionProps) {
   )
 }
 
-const same = (some: Partial<Record<Slot, number>>, hours: Record<string, number>) => Object.entries(some).every(([slot, hour]) => hours[slot] === hour)
+const same = (some: Partial<Record<Slot, number>>, hours: Record<string, number>) =>
+  Object.entries(some).every(([slot, hour]) => hours[slot] === hour)
 
 type Read = { likes: string[]; dislikes: string[]; only: boolean }
 
@@ -308,15 +381,25 @@ function Words({ onRead }: { onRead: (read: Read) => void }) {
   )
 }
 
+const SAMPLE: Meal = {
+  key: '',
+  name: '',
+  main: '',
+  parts: ['arroz', 'feijao', 'bife', 'tomate', 'alface'].map((food, i) => ({ food, n: i ? 1 : 3 })),
+}
+
 export function Food({ go, say }: { go: (to: string) => void; say: Say }) {
-  const { food, menu } = useStore()
+  const { food, menu, catalog } = useStore()
   if (food?.care) {
     return (
       <main className="food enter">
         <h1 tabIndex={-1}>Sua comida</h1>
         <div className="paper-box">
           <h2>Quem monta a sua é um nutricionista</h2>
-          <p>Pelo que você marcou, uma conta pronta pode te fazer mal. Por isso o app não mostra metas nem cardápio. No SUS, o caminho é a UBS perto de você.</p>
+          <p>
+            Pelo que você marcou, uma conta pronta pode te fazer mal. Por isso o app não mostra metas nem cardápio. No SUS, o caminho é a UBS perto de
+            você.
+          </p>
           <button type="button" className="dark" onClick={() => go('comer-care')}>
             Marquei errado
           </button>
@@ -328,10 +411,13 @@ export function Food({ go, say }: { go: (to: string) => void; say: Say }) {
     return (
       <main className="food enter">
         <h1 tabIndex={-1}>Sua comida, do seu jeito</h1>
-        <p className="lead">Você marca o que come de boa, e o app monta a semana só com isso, no tamanho do seu objetivo.</p>
-        <button type="button" className="button" onClick={() => go('comida-1')}>
-          Montar minha comida
-        </button>
+        <section className="tint pale pitch">
+          <Dish meals={[SAMPLE]} foods={catalog!.foods} />
+          <p>Você marca o que come de boa, e o app monta a semana só com isso, no tamanho do seu objetivo.</p>
+          <button type="button" className="button" onClick={() => go('comida-1')}>
+            Montar minha comida
+          </button>
+        </section>
         <Studies topics={['real_food', 'surplus', 'frequency_meals']} />
       </main>
     )
@@ -366,7 +452,13 @@ function Week({ go, say }: { go: (to: string) => void; say: Say }) {
   }
 
   const light = food.aim === 'lose' && lean(food.height_cm, draft!.answers.weight_kg)
-  const change = light ? 'Pro seu tamanho, o app não ajuda a baixar mais.' : food.aim === 'keep' ? 'E é o que você quer.' : food.aim === 'lose' ? 'Pra baixar devagar, a meta fica abaixo disso, com no máximo 500 kcal a menos.' : `Pra subir, a meta fica uns ${food.aim === 'gain' ? 10 : 20}% acima disso.`
+  const change = light
+    ? 'Pro seu tamanho, o app não ajuda a baixar mais.'
+    : food.aim === 'keep'
+      ? 'E é o que você quer.'
+      : food.aim === 'lose'
+        ? 'Pra baixar devagar, a meta fica abaixo disso, com no máximo 500 kcal a menos.'
+        : `Pra subir, a meta fica uns ${food.aim === 'gain' ? 10 : 20}% acima disso.`
   const value: Record<Question, [name: string, value: string]> = {
     height: ['Altura', `${food.height_cm} cm`],
     activity: ['Seu dia', ACTIVITIES.find(([a]) => a === food.activity)![1]],
@@ -381,27 +473,40 @@ function Week({ go, say }: { go: (to: string) => void; say: Say }) {
     <main className="food enter">
       <div>
         <h1 tabIndex={-1}>Sua comida</h1>
-        <p className="lead">
+        <section className="tint pale target">
           {!food.hide_kcal && (
-            <>
+            <p>
               <Why
-                question={`Por que ${br(menu.kcal)} kcal?`}
+                question={`Por que ${br(menu.kcal)} kcal por dia?`}
                 answer={`Pra ficar no mesmo peso, a conta dá umas ${br(menu.keep)} kcal por dia. ${change} ${
-                  food.extra ? `Depois a balança pediu ${br(Math.abs(food.extra))} kcal ${food.extra > 0 ? 'a mais' : 'a menos'}.` : 'A conta erra, então quem acerta ela é a balança.'
+                  food.extra
+                    ? `Depois a balança pediu ${br(Math.abs(food.extra))} kcal ${food.extra > 0 ? 'a mais' : 'a menos'}.`
+                    : 'A conta erra, então quem acerta ela é a balança.'
                 }`}
-                topics={['energy', 'energy_brazil', food.aim === 'lose' ? 'deficit' : 'surplus', ...(food.aim === 'gain_fast' ? ['surplus_fat'] : []), 'metabolism']}
+                topics={[
+                  'energy',
+                  'energy_brazil',
+                  food.aim === 'lose' ? 'deficit' : 'surplus',
+                  ...(food.aim === 'gain_fast' ? ['surplus_fat'] : []),
+                  'metabolism',
+                ]}
               >
-                {br(menu.kcal)} kcal
-              </Why>{' '}
-              e{' '}
-            </>
+                <b>{br(menu.kcal)}</b> kcal por dia
+              </Why>
+            </p>
           )}
-          <Why question={`Por que ${menu.protein} g de proteína?`} answer={`São 1,6 g por quilo, e você pesa ${br(draft!.answers.weight_kg)} kg.`} topics={['protein', 'meals', ...(food.avoid.includes('vegan') || food.avoid.includes('vegetarian') ? ['plants'] : [])]}>
-            {menu.protein} g de proteína
-          </Why>{' '}
-          por dia.
-        </p>
-        <Scale go={go} say={say} />
+          <p>
+            <Why
+              question={`Por que ${menu.protein} g de proteína?`}
+              answer={`São 1,6 g por quilo, e você pesa ${br(draft!.answers.weight_kg)} kg.`}
+              topics={['protein', 'meals', ...(food.avoid.includes('vegan') || food.avoid.includes('vegetarian') ? ['plants'] : [])]}
+            >
+              <b>{menu.protein}</b> g de proteína
+            </Why>
+          </p>
+          <Dish meals={meals.map(({ meal }) => meal)} foods={foods} />
+          <Scale go={go} say={say} />
+        </section>
         {menu.short && (
           <div className="paper-box">
             <h2>Falta comida na sua lista</h2>
@@ -415,11 +520,17 @@ function Week({ go, say }: { go: (to: string) => void; say: Say }) {
             </button>
           </div>
         )}
-        <div className="letters days" role="group" aria-label="Dia da semana">
+        <div className="letters rack days" role="group" aria-label="Dia da semana">
           {DAYS.map((name, i) => {
             const short = name.slice(0, 3)
             return (
-              <button key={name} type="button" aria-pressed={i === day} aria-label={`${short}, ${name}${i === now ? ', hoje' : ''}`} onClick={() => setDay(i)}>
+              <button
+                key={name}
+                type="button"
+                aria-pressed={i === day}
+                aria-label={`${short}, ${name}${i === now ? ', hoje' : ''}`}
+                onClick={() => setDay(i)}
+              >
                 {short}
               </button>
             )
@@ -444,7 +555,7 @@ function Week({ go, say }: { go: (to: string) => void; say: Say }) {
           {busy ? 'Montando...' : 'Quero outra semana'}
         </button>
       </div>
-      <div>
+      <section className="tint dark">
         <h2>Suas respostas</h2>
         <ul className="lines">
           {QUESTIONS.map((question) => (
@@ -453,15 +564,24 @@ function Week({ go, say }: { go: (to: string) => void; say: Say }) {
         </ul>
         <label className="switch">
           <span>Mostrar as calorias</span>
-          <input type="checkbox" role="switch" checked={!food.hide_kcal} onChange={(event) => saveFood({ ...food, hide_kcal: !event.target.checked }, menu)} />
+          <input
+            type="checkbox"
+            role="switch"
+            checked={!food.hide_kcal}
+            onChange={(event) => saveFood({ ...food, hide_kcal: !event.target.checked }, menu)}
+          />
         </label>
         <Studies topics={food.avoid.includes('vegan') ? ['b12', 'real_food'] : ['real_food']} />
-        {food.avoid.length > 0 && <p className="fine">Pão, macarrão e outras comidas de pacote podem levar leite, ovo, soja ou glúten. Se você tem alergia, lê o rótulo sempre.</p>}
+        {food.avoid.length > 0 && (
+          <p className="fine">
+            Pão, macarrão e outras comidas de pacote podem levar leite, ovo, soja ou glúten. Se você tem alergia, lê o rótulo sempre.
+          </p>
+        )}
         <p className="fine">
-          São ideias pra você montar suas refeições, com números da tabela TACO, da Unicamp. O tamanho das porções é aproximado. Não é uma
-          dieta passada por nutricionista: pra isso, ou se você sentir algo estranho, procura um.
+          São ideias pra você montar suas refeições, com números da tabela TACO, da Unicamp. O tamanho das porções é aproximado. Não é uma dieta
+          passada por nutricionista: pra isso, ou se você sentir algo estranho, procura um.
         </p>
-      </div>
+      </section>
       {open && <MealSheet day={day} slot={open} onClose={() => setOpen(undefined)} say={say} />}
     </main>
   )
@@ -483,12 +603,18 @@ function Scale({ go, say }: { go: (to: string) => void; say: Say }) {
       </p>
     )
   }
-  const moved = Math.abs(found.week_kg) < 0.05 ? 'Seu peso tá parado' : `Seu peso ${found.week_kg > 0 ? 'subiu' : 'desceu'} ${grams(found.week_kg)} por semana`
+  const moved =
+    Math.abs(found.week_kg) < 0.05 ? 'Seu peso tá parado' : `Seu peso ${found.week_kg > 0 ? 'subiu' : 'desceu'} ${grams(found.week_kg)} por semana`
   const target =
     found.low_kg < 0 && found.high_kg > 0
       ? 'ficar mais ou menos parado'
       : `${found.high_kg < 0 ? 'descer' : 'subir'} de ${grams(Math.min(Math.abs(found.low_kg), Math.abs(found.high_kg)))} a ${grams(Math.max(Math.abs(found.low_kg), Math.abs(found.high_kg)))}`
-  if (!found.change) return <p className="scale">{moved}, e o alvo é {target}. Tá no ritmo, segue assim.</p>
+  if (!found.change)
+    return (
+      <p className="scale">
+        {moved}, e o alvo é {target}. Tá no ritmo, segue assim.
+      </p>
+    )
 
   async function fix() {
     if (busy) return
@@ -498,7 +624,10 @@ function Scale({ go, say }: { go: (to: string) => void; say: Say }) {
       const week = await askMenu(next, menu!.turn)
       saveFood(next, week)
       update({ food_check: null })
-      say({ text: food!.hide_kcal ? 'Porções acertadas.' : `Meta nova: ${br(week.kcal)} kcal por dia.`, undo: () => (saveFood(food!, menu!), update({ food_check: found })) })
+      say({
+        text: food!.hide_kcal ? 'Porções acertadas.' : `Meta nova: ${br(week.kcal)} kcal por dia.`,
+        undo: () => (saveFood(food!, menu!), update({ food_check: found })),
+      })
     } catch (error) {
       say({ text: (error as ApiError).message })
     }
@@ -509,7 +638,8 @@ function Scale({ go, say }: { go: (to: string) => void; say: Say }) {
     <div className="paper-box">
       <h2>{more ? 'Bora comer um pouco mais?' : 'Bora comer um pouco menos?'}</h2>
       <p>
-        {moved}, e o alvo é {target}. {food!.hide_kcal ? '' : `São ${Math.abs(found.change)} kcal a ${more ? 'mais' : 'menos'} por dia. `}O tamanho desse passo é escolha nossa.
+        {moved}, e o alvo é {target}. {food!.hide_kcal ? '' : `São ${Math.abs(found.change)} kcal a ${more ? 'mais' : 'menos'} por dia. `}O tamanho
+        desse passo é escolha nossa.
       </p>
       <div className="row">
         <button type="button" className="dark" onClick={() => void fix()}>

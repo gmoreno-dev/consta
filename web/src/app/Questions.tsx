@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { api, type ApiError } from '../api'
 import { MUSCLES, PAINS, join, proteinTarget, toggle, toNumber, type Answers, type Equipment, type Muscle, type Pain, type PlanDay } from './data'
+import { Art } from './Art'
+import { Body } from './Body'
 import { Choice } from './parts'
 import { savePlan, update, useStore } from './store'
 
@@ -18,16 +20,16 @@ const TEXT: Record<Question, [title: string, help: string]> = {
 // Changing these makes another plan. The weight and the age only change the targets.
 const CHANGES_PLAN: Question[] = ['goal', 'focus', 'level', 'days', 'place', 'pain']
 
-type Option<T> = [value: T, title: string, text: string]
+type Option<T> = [value: T, title: string, text: string, art?: string]
 const GOALS: Option<Answers['goal']>[] = [
-  ['muscle', 'Ganhar músculo', 'Ficar maior e mais definido'],
-  ['strength', 'Ficar mais forte', 'Levantar mais peso'],
-  ['health', 'Cuidar da saúde', 'Ter energia e disposição'],
+  ['muscle', 'Ganhar músculo', 'Ficar maior e mais definido', 'body'],
+  ['strength', 'Ficar mais forte', 'Levantar mais peso', 'bar4'],
+  ['health', 'Cuidar da saúde', 'Ter energia e disposição', 'heart'],
 ]
 const LEVELS: Option<Answers['level']>[] = [
-  ['new', 'Nunca treinei', 'Ou foi pouquinho'],
-  ['returning', 'Já treinei e tô voltando', 'Parei por um tempo'],
-  ['trained', 'Treino direto', 'Já é rotina'],
+  ['new', 'Nunca treinei', 'Ou foi pouquinho', 'bar0'],
+  ['returning', 'Já treinei e tô voltando', 'Parei por um tempo', 'bar2'],
+  ['trained', 'Treino direto', 'Já é rotina', 'bar4'],
 ]
 const DAYS: Option<number>[] = [
   [2, 'vezes', 'Corpo todo nas duas'],
@@ -46,8 +48,21 @@ const HEALTH = [
   'Sei de outro motivo pra não treinar',
 ]
 
-export const questionsFor = (answers: Partial<Answers>) =>
-  (Object.keys(TEXT) as Question[]).filter((q) => q !== 'focus' || answers.goal !== 'health')
+export const questionsFor = (answers: Partial<Answers>) => (Object.keys(TEXT) as Question[]).filter((q) => q !== 'focus' || answers.goal !== 'health')
+
+function wordOf(question: Question, { goal, focus, level, days, place, weight_kg, pain_areas }: Partial<Answers>) {
+  const words: Record<Question, string | undefined> = {
+    goal: goal && { muscle: 'Músculo', strength: 'Força', health: 'Saúde' }[goal],
+    focus: focus?.length ? focus.map((muscle) => MUSCLES[muscle]).join(', ') : 'Tudo por igual',
+    level: level && { new: 'Começando', returning: 'Voltando', trained: 'Treino direto' }[level],
+    days: `${days} vezes`,
+    place: place === 'gym' ? 'Academia' : 'Em casa',
+    body: `${weight_kg} kg`.replace('.', ','),
+    pain: pain_areas?.length ? pain_areas.map((joint) => PAINS[joint]).join(', ') : 'Sem dor',
+    health: 'Saúde',
+  }
+  return words[question] ?? ''
+}
 
 type Props = {
   question: Question
@@ -117,24 +132,22 @@ export function Questions({ question, editing, go, back, onDone }: Props) {
   }
 
   const list = <K extends keyof Answers>(key: K, options: Option<Answers[K]>[]) => (
-    <div className="stack">
-      {options.map(([value, name, text]) => (
+    <div className={`stack pick-${key}`}>
+      {options.map(([value, name, text, art]) => (
         <Choice key={name + text} on={answers[key] === value} onClick={() => void answer({ [key]: value })} className="wide">
           {typeof value === 'number' && <span className="big">{value}</span>}
           <span>
             <b>{name}</b>
             <small>{text}</small>
           </span>
+          {art && <Art name={art} />}
         </Choice>
       ))}
     </div>
   )
 
   const button: Partial<Record<Question, [label: string, run: () => void]>> = {
-    focus: [
-      focus.length ? `Focar em ${join(focus.map((m) => MUSCLES[m].toLowerCase()))}` : 'Tudo por igual',
-      () => void answer({ focus }),
-    ],
+    focus: [focus.length ? `Focar em ${join(focus.map((m) => MUSCLES[m].toLowerCase()))}` : 'Tudo por igual', () => void answer({ focus })],
     body: ['Continuar', answerBody],
     pain: [pains.length ? 'Continuar' : 'Nada dói', () => void answer({ pain_areas: pains })],
     health: [health.length ? 'Continuar' : 'Nenhum desses', () => void answer({ health_alert: health.length > 0 })],
@@ -156,6 +169,16 @@ export function Questions({ question, editing, go, back, onDone }: Props) {
       <main key={question + small} className="enter">
         <h1 tabIndex={-1}>{title}</h1>
         <p className="lead">{help}</p>
+        <div className={`building for-${question}`} aria-hidden="true">
+          {question === 'focus' || question === 'pain' ? (
+            <Body
+              paint={question === 'focus' ? Object.fromEntries(focus.map((muscle) => [muscle, 1])) : {}}
+              sore={question === 'pain' ? pains : []}
+            />
+          ) : (
+            <Plates on={editing ? questions.length : step} total={questions.length} words={questions.map((q) => wordOf(q, answers))} />
+          )}
+        </div>
         {question === 'goal' && list('goal', GOALS)}
         {question === 'level' && list('level', LEVELS)}
         {question === 'days' && list('days', DAYS)}
@@ -163,11 +186,11 @@ export function Questions({ question, editing, go, back, onDone }: Props) {
           <div className="stack">
             {(
               [
-                ['gym', 'Academia completa', 'Tem de tudo'],
-                ['small', 'Academia pequena', 'A do prédio, por exemplo'],
-                ['home_dumbbells', 'Em casa, com halteres', 'E um banco ou algo parecido'],
+                ['gym', 'Academia completa', 'Tem de tudo', 'bar4'],
+                ['small', 'Academia pequena', 'A do prédio, por exemplo', 'bar2'],
+                ['home_dumbbells', 'Em casa, com halteres', 'E um banco ou algo parecido', 'dumbbell'],
               ] as const
-            ).map(([value, name, text]) => {
+            ).map(([value, name, text, art]) => {
               const now = answers.place === 'gym' && answers.missing_equipment?.length ? 'small' : answers.place
               return (
                 <Choice
@@ -184,6 +207,7 @@ export function Questions({ question, editing, go, back, onDone }: Props) {
                     <b>{name}</b>
                     <small>{text}</small>
                   </span>
+                  <Art name={art} />
                 </Choice>
               )
             })}
@@ -201,11 +225,7 @@ export function Questions({ question, editing, go, back, onDone }: Props) {
                 ['machine', 'Máquinas'],
               ] as [Equipment, string][]
             ).map(([value, name]) => (
-              <Choice
-                key={value}
-                on={!missing.includes(value)}
-                onClick={() => setDraft({ ...draft, missing_equipment: toggle(missing, value) })}
-              >
+              <Choice key={value} on={!missing.includes(value)} onClick={() => setDraft({ ...draft, missing_equipment: toggle(missing, value) })}>
                 {name}
               </Choice>
             ))}
@@ -262,11 +282,27 @@ export function Questions({ question, editing, go, back, onDone }: Props) {
             <div className="numbers">
               <label>
                 Idade
-                <input name="age" inputMode="numeric" autoComplete="off" maxLength={3} placeholder="25" value={age} onChange={(e) => (setAge(e.target.value), setWarning(''))} />
+                <input
+                  name="age"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={3}
+                  placeholder="25"
+                  value={age}
+                  onChange={(e) => (setAge(e.target.value), setWarning(''))}
+                />
               </label>
               <label>
                 Peso, em kg
-                <input name="weight" inputMode="decimal" autoComplete="off" maxLength={5} placeholder="70" value={weight} onChange={(e) => (setWeight(e.target.value), setWarning(''))} />
+                <input
+                  name="weight"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  maxLength={5}
+                  placeholder="70"
+                  value={weight}
+                  onChange={(e) => (setWeight(e.target.value), setWarning(''))}
+                />
               </label>
             </div>
             {!warning && toNumber(weight) >= 30 && toNumber(weight) <= 300 && (
@@ -294,7 +330,13 @@ export function Questions({ question, editing, go, back, onDone }: Props) {
           {question === 'pain' && (
             <p>Dor e saúde são dados sensíveis. Ao continuar, você autoriza a Consta a usar o que marcar só pra montar sua ficha.</p>
           )}
-          <button type={question === 'body' ? 'submit' : 'button'} form={question === 'body' ? 'body' : undefined} className="button" aria-disabled={busy} onClick={question === 'body' ? undefined : run}>
+          <button
+            type={question === 'body' ? 'submit' : 'button'}
+            form={question === 'body' ? 'body' : undefined}
+            className="button"
+            aria-disabled={busy}
+            onClick={question === 'body' ? undefined : run}
+          >
             {busy ? 'Montando sua ficha...' : label}
           </button>
         </footer>
@@ -307,9 +349,16 @@ export function Questions({ question, editing, go, back, onDone }: Props) {
 export function Bar({ step, total }: { step: number; total: number }) {
   return (
     <div className="loading-bar" role="img" aria-label={`Pergunta ${Math.min(step + 1, total)} de ${total}`}>
-      {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={i < step ? 'on' : undefined} />
-      ))}
+      <Plates on={step} total={total} />
     </div>
   )
+}
+
+/** `words`: what each answer was, written on its plate. Only where there is room for it. */
+export function Plates({ on, total, words = [] }: { on: number; total: number; words?: string[] }) {
+  return Array.from({ length: total }, (_, i) => (
+    <span key={i} className={i < on ? 'on' : undefined}>
+      {i < on && words[i]}
+    </span>
+  ))
 }

@@ -57,7 +57,7 @@ test('the food is made with the person, screen by screen', async ({ page }) => {
   expect(new Set(days.map((day) => day.join())).size).toBe(7) // no day like another
   for (let i = 1; i < 7; i++) expect(days[i]![2]).not.toBe(days[i - 1]![2]) // nor the same lunch twice in a row
   await page.locator('.why').first().click()
-  await expect(sheet(page).getByRole('heading', { name: /^Por que [\d.]+ kcal\?$/ })).toBeVisible()
+  await expect(sheet(page).getByRole('heading', { name: /^Por que [\d.]+ kcal por dia\?$/ })).toBeVisible()
   await checkScreen(page)
   await button(page, 'Fechar').click()
 

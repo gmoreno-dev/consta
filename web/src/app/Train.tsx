@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { KINDS, br, join, letter, longDate, toNumber, type Exercise, type PlanExercise } from './data'
+import { BarWith } from '../parts/Loader'
+import { Close } from './Body'
 import { DayBar } from './DayBar'
 import { About } from './Plan'
 import { Sheet, type Notice } from './parts'
@@ -145,7 +147,10 @@ export function Train({ byId, swap, swapping, go, say }: Props) {
         <WorkoutList workout={w} byId={byId} onPick={() => say(undefined)} />
       </aside>
       <main key={exercise.id} className="enter">
-        <h1 tabIndex={-1}>{exercise.name}</h1>
+        <div className="what-now">
+          <Close muscle={exercise.muscle} />
+          <h1 tabIndex={-1}>{exercise.name}</h1>
+        </div>
         <p className="sub">
           {item.sets} séries de {item.min_reps} a {item.max_reps}.{before && ` Última vez: ${br(before.kg)} kg.`}{' '}
           <button type="button" className="link" aria-expanded={help} onClick={() => setHelp(!help)}>
@@ -223,20 +228,23 @@ export function Train({ byId, swap, swapping, go, say }: Props) {
           </section>
         ) : (
           <section>
-            <div className="load">
-              <button type="button" aria-label={`Tirar ${br(step)} kg`} onClick={() => setKg(Math.max(kg - step, step))}>
-                −
-              </button>
-              <div>
-                <label>
-                  <span className="hidden">Peso em quilos, toca pra digitar</span>
-                  <WeightInput value={br(kg)} onType={setKg} /> kg
-                </label>
-                <small>{explain(exercise, kg, curl)}</small>
+            <div className="tint green load-box">
+              {exercise.equipment === 'barbell' && !curl && kg >= 20 && <BarWith load={kg} />}
+              <div className="load">
+                <button type="button" aria-label={`Tirar ${br(step)} kg`} onClick={() => setKg(Math.max(kg - step, step))}>
+                  −
+                </button>
+                <div>
+                  <label>
+                    <span className="hidden">Peso em quilos, toca pra digitar</span>
+                    <WeightInput value={br(kg)} onType={setKg} /> kg
+                  </label>
+                  <small>{explain(exercise, kg, curl)}</small>
+                </div>
+                <button type="button" aria-label={`Pôr ${br(step)} kg`} onClick={() => setKg(kg + step)}>
+                  +
+                </button>
               </div>
-              <button type="button" aria-label={`Pôr ${br(step)} kg`} onClick={() => setKg(kg + step)}>
-                +
-              </button>
             </div>
             {warmup && (
               <p className="warmup">
@@ -253,7 +261,13 @@ export function Train({ byId, swap, swapping, go, say }: Props) {
             <h2>Quantas na {done.length + 1}ª série?</h2>
             <div className="reps">
               {Array.from({ length: 10 }, (_, i) => from + i).map((reps) => (
-                <button key={reps} type="button" aria-pressed={reps === lastReps} aria-label={`${reps} repetições`} onClick={() => log([...done, { kg, reps }])}>
+                <button
+                  key={reps}
+                  type="button"
+                  aria-pressed={reps === lastReps}
+                  aria-label={`${reps} repetições`}
+                  onClick={() => log([...done, { kg, reps }])}
+                >
                   {reps}
                 </button>
               ))}
@@ -271,9 +285,11 @@ export function Train({ byId, swap, swapping, go, say }: Props) {
                     </Why>
                     : {item.min_reps} ou mais já tá ótimo.
                   </>
-                ) : lastReps !== undefined
-                    ? 'O amarelo é o que você fez da última vez.'
-                    : 'Toca no número e já fica anotado.'}
+                ) : lastReps !== undefined ? (
+                  'O amarelo é o que você fez da última vez.'
+                ) : (
+                  'Toca no número e já fica anotado.'
+                )}
               </span>
               <button type="button" className="link" onClick={() => setOther(!other)} aria-expanded={other}>
                 Outro número
@@ -386,6 +402,7 @@ function Rest({ workout }: { workout: Workout }) {
 
   return (
     <>
+      {left > 0 && <progress className="rest-left" max={settings.rest_seconds} value={left} aria-hidden="true" />}
       <button type="button" className={left > 0 ? 'rest running' : 'rest'} onClick={() => setOpen(true)}>
         {left > 0 ? `Descansa ${clock(left)}` : `Descanso ${clock(settings.rest_seconds)}`}
       </button>
@@ -501,7 +518,7 @@ export function Finished({ byId, go, say }: { byId: Map<number, Exercise>; go: (
     <main className="finished enter">
       <h1 tabIndex={-1}>Treino anotado. Agora consta.</h1>
       <DayBar plates={plates} lift={landed} />
-      <dl className="stats">
+      <dl className="stats tint green">
         <div>
           <dt>{count === 1 ? 'série' : 'séries'}</dt>
           <dd>{count}</dd>

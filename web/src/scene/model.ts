@@ -1,21 +1,18 @@
 import {
   CanvasTexture,
   CylinderGeometry,
-  DoubleSide,
   Group,
   LatheGeometry,
   Mesh,
-  MeshBasicMaterial,
   MeshStandardMaterial,
   RepeatWrapping,
   RingGeometry,
   SRGBColorSpace,
-  TorusGeometry,
   Vector2,
 } from 'three'
 
 /** What is painted on one face: a big text over the hole and a smaller one along the bottom edge. */
-export type Face = { big: string; small: string }
+export type Face = { big: string; small: string; smallSize?: number }
 export type PlateSpec = { radius: number; width: number; color: string; ink: string; front: Face; back?: Face }
 
 export const SHAFT = 5.2 // half of the part between the plates
@@ -55,7 +52,7 @@ function turned(points: [number, number][], size: number, material: MeshStandard
   return mesh
 }
 
-function paint({ big, small }: Face, ink: string, hub: number, size: number) {
+function paint({ big, small, smallSize = 0.3 }: Face, ink: string, hub: number, size: number) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = size
   const c = canvas.getContext('2d')!
@@ -75,7 +72,7 @@ function paint({ big, small }: Face, ink: string, hub: number, size: number) {
   c.fillText(big, half, half - half * hub - px * 0.14)
 
   // Letter by letter along the bottom, each one with its head to the center.
-  const smallPx = (1 - hub) * half * 0.3
+  const smallPx = (1 - hub) * half * smallSize
   c.font = `800 ${smallPx}px 'Public Sans', sans-serif`
   const radius = half * 0.93
   const widths = [...small].map((letter) => c.measureText(letter).width + smallPx * 0.02)
@@ -136,27 +133,6 @@ export function createPlate(spec: PlateSpec, detail: number) {
     plate.add(decal)
   })
   return plate
-}
-
-/** The place of a plate that is still missing: only its outline. */
-export function createGhost({ radius, width }: PlateSpec) {
-  const ghost = new Group()
-  const body = new Mesh(
-    new CylinderGeometry(radius, radius, width, 64, 1, true),
-    new MeshBasicMaterial({ color: '#8cc2ae', transparent: true, opacity: 0.12, side: DoubleSide, depthWrite: false }),
-  )
-  body.rotation.z = Math.PI / 2
-  ghost.add(body)
-  for (const side of [1, -1]) {
-    const edge = new Mesh(
-      new TorusGeometry(radius, 0.022, 6, 96),
-      new MeshBasicMaterial({ color: '#8cc2ae', transparent: true, opacity: side > 0 ? 0.75 : 0.35 }),
-    )
-    edge.rotation.y = Math.PI / 2
-    edge.position.x = (side * width) / 2
-    ghost.add(edge)
-  }
-  return ghost
 }
 
 /** The rough grip in the middle of the bar. */

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Body } from './Body'
-import { KINDS, MUSCLES, join, letter, minutes, setsByMuscle, type Answers, type Exercise, type Muscle, type PlanExercise } from './data'
+import { Body, Close, OneSide } from './Body'
+import { KINDS, MUSCLES, join, letter, minutes, paintOf, setsByMuscle, type Answers, type Exercise, type Muscle, type PlanExercise } from './data'
 import { PlanNews } from './News'
 import { Sheet, type Notice } from './parts'
 import { savePlan, useStore } from './store'
@@ -42,7 +42,7 @@ export function Plan({ byId, swap, swapping, go, say }: Props) {
               </button>
             </div>
           )}
-          <div className="letters" role="group" aria-label="Treinos">
+          <div className="letters rack" role="group" aria-label="Treinos">
             {draft!.days.map((d, i) => (
               <button
                 key={i}
@@ -58,36 +58,44 @@ export function Plan({ byId, swap, swapping, go, say }: Props) {
               </button>
             ))}
           </div>
-          <h2>
-            Treino {letter(shown)}: {KINDS[day.kind]}
-            <small>uns {minutes(day.exercises, settings.rest_seconds)} min</small>
-          </h2>
-          <ul key={shown} className="exercises arriving">
-            {day.exercises.map((item) => {
-              const exercise = byId.get(item.exercise_id)!
-              return (
-                <li key={exercise.id}>
-                  <div>
-                    <button
-                      type="button"
-                      className="exercise"
-                      aria-expanded={open === exercise.id}
-                      onClick={() => setOpen(open === exercise.id ? undefined : exercise.id)}
-                    >
-                      <b>{exercise.name}</b>
-                      <small>
-                        {item.sets} séries de {item.min_reps} a {item.max_reps}
-                      </small>
-                    </button>
-                    <button type="button" className="outlined" aria-label={`Trocar ${exercise.name}`} onClick={() => swap(exercise)}>
-                      {swapping === exercise.id ? 'Trocando...' : 'Trocar'}
-                    </button>
-                  </div>
-                  {open === exercise.id && <About exercise={exercise} item={item} byId={byId} />}
-                </li>
-              )
-            })}
-          </ul>
+          <section className="tint green workout">
+            <OneSide paint={paintOf(setsByMuscle([day], byId))} />
+            <h2>
+              Treino&nbsp;{letter(shown)}: {KINDS[day.kind]}
+              <small>
+                {day.exercises.length} exercícios, uns {minutes(day.exercises, settings.rest_seconds)} min
+              </small>
+            </h2>
+            <ul key={shown} className="exercises arriving">
+              {day.exercises.map((item) => {
+                const exercise = byId.get(item.exercise_id)!
+                return (
+                  <li key={exercise.id}>
+                    <div>
+                      <button
+                        type="button"
+                        className="exercise"
+                        aria-expanded={open === exercise.id}
+                        onClick={() => setOpen(open === exercise.id ? undefined : exercise.id)}
+                      >
+                        <Close muscle={exercise.muscle} />
+                        <span>
+                          <b>{exercise.name}</b>
+                          <small>
+                            {item.sets} séries de {item.min_reps} a {item.max_reps}
+                          </small>
+                        </span>
+                      </button>
+                      <button type="button" className="outlined" aria-label={`Trocar ${exercise.name}`} onClick={() => swap(exercise)}>
+                        {swapping === exercise.id ? 'Trocando...' : 'Trocar'}
+                      </button>
+                    </div>
+                    {open === exercise.id && <About exercise={exercise} item={item} byId={byId} />}
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
         </div>
         <Week byId={byId} today={setsByMuscle([day], byId)} name={letter(shown)} />
       </main>
@@ -110,14 +118,12 @@ function Week({ byId, today, name }: { byId: Map<number, Exercise>; today: Parti
   const { draft } = useStore()
   const [asked, setAsked] = useState<Muscle>()
   const week = setsByMuscle(draft!.days, byId)
-  const most = Math.max(...Object.values(today))
-  const paint = Object.fromEntries(Object.entries(today).map(([muscle, sets]) => [muscle, 0.45 + (0.55 * sets) / most]))
   return (
-    <section className="muscles">
+    <section className="tint pale muscles">
       <h2>Sua semana por músculo</h2>
       <p>Pintado, o que o treino {name} trabalha. Toca num músculo pra ver o motivo do número.</p>
       <div>
-        <Body paint={paint} />
+        <Body paint={paintOf(today)} />
         <ul>
           {(Object.keys(MUSCLES) as Muscle[])
             .filter((muscle) => week[muscle])
